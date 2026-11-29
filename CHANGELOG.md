@@ -8,6 +8,12 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.2.4] - 2026-11-29
+
+### Added
+
+- **A gathering round is drawn as the whole loop.** With Shortest Path Forever 1.50.4 or newer, the world map shows the loop smoothly, with arrows showing the way round, instead of only the next stops.
+
 ## [0.2.3] - 2026-11-29
 
 <!-- forever-core-sync -->
