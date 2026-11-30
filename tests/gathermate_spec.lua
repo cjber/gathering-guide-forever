@@ -265,7 +265,7 @@ end
 
 -- GatherMate2 names its nodes in the client's language, so a node is identified by its ID: a German client's zone has
 -- the same nodes as an English one's.
-H.Load(ns, "Data/NodeNames.lua", "Data/NodeSkills.lua", "Data/Items.lua", "Data/SmallNodes.lua")
+H.Load(ns, "Data/NodeNames.lua", "Data/NodeSkills.lua", "Data/Items.lua", "Data/SmallNodes.lua", "Core/Skills.lua")
 GatherMate2 = {
 	GetNodesForZone = function()
 		return next, { [1] = 201, [2] = 99999 }
@@ -300,7 +300,19 @@ local function Variant(node)
 	return ns.GatherMate.Variant(node.uiMapID, node.nodeID, node.coord, node.x, node.y)
 end
 local small = At(9999, 40.1, 60.1)
-assert(Variant(small) == "Poor Copper Vein" and small.name == "Copper Vein", "a record a grid step from a small spawn")
+assert(
+	Variant(small) == "Poor Copper Vein" and small.name == "Poor Copper Vein",
+	"a record a grid step from a small spawn"
+)
+assert(small.required == 1 and small.line == 186, "is planned with its own row")
+assert(
+	ns.Skills.Chance(50, small.required) > 0 and ns.Skills.Chance(150, small.required) == 0,
+	"its skill-ups end as any node's"
+)
+GatherMate2.GetNodesForZone = function()
+	return next, { [1] = 4402 }
+end
+assert(ns.GatherMate.Nodes(1413, "Herb Gathering")[1].required == 300, "Marefoil is planned at its Herbalism 300")
 assert(Variant(At(9999, 40.2, 60)) == nil, "a record two grid steps off is ordinary")
 assert(Variant(At(1415, 40, 60)) == nil, "a zone with no smaller veins")
 ns.SmallNodes[201][9999] = nil
@@ -318,6 +330,15 @@ for _, name in pairs(ns.NodeNames) do
 	findable[name] = true
 	assert(skill[1] ~= 182 or ns.ItemIDs[name], name .. " has no item ID")
 end
+for _, entry in pairs(ns.SmallNodes) do
+	findable[entry.name] = true
+end
+for item, list in pairs(ns.HerbNodes) do
+	assert(ns.ItemIDs[item], item .. " has no item ID")
+	for _, name in ipairs(list) do
+		assert(findable[name], name .. " is not a node")
+	end
+end
 for item, list in pairs(ns.OreNodes) do
 	assert(ns.ItemIDs[item], item .. " has no item ID")
 	for _, name in ipairs(list) do
@@ -325,7 +346,7 @@ for item, list in pairs(ns.OreNodes) do
 	end
 end
 for item in pairs(ns.ItemIDs) do
-	assert(ns.OreNodes[item] or findable[item], item .. " has no node")
+	assert(ns.OreNodes[item] or ns.HerbNodes[item] or findable[item], item .. " has no node")
 end
 
 print("gathermate_spec ok")

@@ -1,10 +1,12 @@
 ---@type string, GGNamespace
 local _, ns = ...
 
--- The nodes each gatherable item comes from, for the farming list. A herb is the item of the node of the same name;
--- an ore is the yield of the veins and deposits below.
+-- The nodes each gatherable item comes from, for the farming list. A herb is the item of the node of the same name
+-- (and of the plants in HerbNodes); an ore is the yield of the veins and deposits below. Wowhead lists Copper Ore,
+-- Peacebloom and Silverleaf as the drops of the smaller nodes (objects 562111, 656160 and 656161), read 30 November
+-- 2026.
 ns.OreNodes = {
-	["Copper Ore"] = { "Copper Vein" },
+	["Copper Ore"] = { "Copper Vein", "Poor Copper Vein" },
 	["Tin Ore"] = { "Tin Vein" },
 	["Incendicite Ore"] = { "Incendicite Mineral Vein" },
 	["Lesser Bloodstone Ore"] = { "Lesser Bloodstone Deposit" },
@@ -24,9 +26,17 @@ ns.OreNodes = {
 	["Heavy Thorium Ore"] = { "Heavy Thorium Vein" },
 }
 
+-- The nodes of the herbs whose item more than one node gives, besides the node of the same name: the starting zones'
+-- smaller plants.
+ns.HerbNodes = {
+	["Peacebloom"] = { "Peacebloom", "Wilted Peacebloom" },
+	["Silverleaf"] = { "Silverleaf", "Stunted Silverleaf" },
+}
+
 -- The item ID of every herb and ore the farming list holds, by English name. Bag counts, prices and icons go by ID,
 -- which works in every client language and for items the client has not seen. From wago.tools ItemSparse, build
--- 1.60.1.71091; Demonsage and Heavy Thorium Ore from build 1.60.1.71139.
+-- 1.60.1.71091; Demonsage and Heavy Thorium Ore from build 1.60.1.71139;
+-- Marefoil from Wowhead's Forever item page 248823, read 30 November 2026.
 ns.ItemIDs = {
 	["Arthas' Tears"] = 8836,
 	["Black Lotus"] = 13468,
@@ -56,6 +66,7 @@ ns.ItemIDs = {
 	["Lesser Bloodstone Ore"] = 4278,
 	["Liferoot"] = 3357,
 	["Mageroyal"] = 785,
+	["Marefoil"] = 248823,
 	["Mithril Ore"] = 3858,
 	["Mountain Silversage"] = 13465,
 	["Peacebloom"] = 2447,

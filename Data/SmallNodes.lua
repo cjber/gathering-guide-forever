@@ -2,7 +2,8 @@
 -- records both under one node ID, so only the place tells them apart (GatherMate.Variant). Zephras Isle is left out:
 -- most of its poor veins spawn where ordinary veins do. Positions are from Wowhead's WoW: Forever object pages, read
 -- 28 November 2026 (THIRD_PARTY.md): Poor Copper Vein 562111, Wilted Peacebloom 656160 and 657454, Stunted
--- Silverleaf 656161 and 657455.
+-- Silverleaf 656161 and 657455. Each is planned as a node of its own, with the requirement of its row in
+-- Data/NodeSkills.lua and the item it gives in Data/Items.lua.
 ---@type string, GGNamespace
 local _, ns = ...
 
