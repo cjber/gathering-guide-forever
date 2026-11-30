@@ -5,18 +5,18 @@ if ns.broken then
 end
 
 -- The loop through a set of nodes: nearest neighbour from the lowest identity, then 2-opt and Or-opt moves, each
--- joining a node to one of its nearest neighbours, until none shortens the loop. Distances are straight world yards
--- unless the caller measures them another way, the same both ways round. The loop does not depend on the player; a
--- tour rotates it to start at the node nearest them.
+-- joining a node to one of its nearest neighbours. Then try swapping sections to escape the local optimum.
+-- Distances are straight world yards unless the caller measures them another way, the same both ways round. A tour
+-- rotates the resulting loop to start at the node nearest the player.
 local Order = {}
 ns.Order = Order
 
 -- Loop iterations between two yields. A yield and resume cost far more than an iteration, so a slice is large.
 local WORK_PER_STEP = 2048
 -- How many of its nearest neighbours a move may join a node to.
-local NEIGHBOURS = 10
+local NEIGHBOURS = 20
 -- The longest run of nodes an Or-opt move carries elsewhere in the loop.
-local SEGMENT = 3
+local SEGMENT = 6
 -- A move must shorten the loop by more than this, so rounding never moves it back and forth.
 local EPSILON = 1e-6
 
@@ -89,10 +89,15 @@ end
 -- initial, or one built by nearest neighbour.
 ---@param count number
 ---@param d fun(a: number, b: number): number
----@param tick fun()
+---@param sliceTick fun()
 ---@param initial number[]?
 ---@return number[]
-local function Loop(count, d, tick, initial)
+local function Loop(count, d, sliceTick, initial)
+	local work = 0
+	local function tick()
+		work = work + 1
+		sliceTick()
+	end
 	local near = {}
 	for a = 1, count do
 		near[a] = Closest(count, a, NEIGHBOURS, d, tick)
@@ -238,12 +243,11 @@ local function Loop(count, d, tick, initial)
 		return false
 	end
 
-	if count > 3 then
-		for _, a in ipairs(order) do
-			wake(a)
-		end
+	-- A queue visit can scan both sides and both run orientations, then move at most count points.
+	local visitWork = 2 * NEIGHBOURS * (SEGMENT + 1) + count
+	local function improve(limit)
 		local index = 1
-		while queue[index] do
+		while queue[index] and work + visitWork <= limit do
 			local a = queue[index]
 			index = index + 1
 			queued[a] = false
@@ -251,13 +255,82 @@ local function Loop(count, d, tick, initial)
 				carry(a)
 			end
 		end
+		local finished = queue[index] == nil
+		queue, queued = {}, {}
+		return finished
 	end
-	return order
+
+	if count <= 3 then
+		return order
+	end
+	for _, a in ipairs(order) do
+		wake(a)
+	end
+	improve(math.huge)
+	if count < 8 then
+		return order
+	end
+
+	local function length()
+		local yards = 0
+		for i, a in ipairs(order) do
+			yards = yards + d(a, order[i % count + 1])
+			tick()
+		end
+		return yards
+	end
+
+	-- Park-Miller generator. The product is exact in Lua's double precision numbers.
+	local seed = 1
+	local function pick(limit)
+		seed = (seed * 48271) % 2147483647
+		return seed % limit
+	end
+
+	-- Cut four edges and reconnect the four runs in a different order. Only the cut endpoints need waking.
+	local function kick(best)
+		local cuts = {}
+		local offset = pick(count)
+		for i = 1, 4 do
+			local first, last = math.floor((i - 1) * count / 4), math.floor(i * count / 4)
+			cuts[i] = first + pick(last - first)
+			wake(best[(offset + cuts[i]) % count + 1], best[(offset + cuts[i] + 1) % count + 1])
+		end
+
+		order = {}
+		for _, i in ipairs({ 1, 4, 3, 2 }) do
+			local last = cuts[i + 1] or cuts[1] + count
+			for j = cuts[i] + 1, last do
+				local a = best[(offset + j) % count + 1]
+				local index = #order + 1
+				order[index], pos[a] = a, index
+				tick()
+			end
+		end
+	end
+
+	local best, bestYards = order, length()
+	-- Keep extra work linear so retries do not dominate large zones, and cap the number of cheap retries.
+	local limit = work + 320 * count
+	for _ = 1, 16 do
+		if work + 2 * count + visitWork > limit then
+			break
+		end
+		kick(best)
+		if not improve(limit - count) then
+			break
+		end
+		local yards = length()
+		if yards < bestYards - EPSILON then
+			best, bestYards = order, yards
+		end
+	end
+	return best
 end
 
 -- Starts a loop job over nodes that carry world coordinates wx and wy. Call Step until it is no longer "working";
--- each call does a bounded slice, so the caller defers the next one a frame. With distance the loop is the shortest
--- under it; with warm set it shortens the loop the nodes are already in.
+-- each call does a bounded slice, so the caller defers the next one a frame. With distance the search uses that cost
+-- for every leg; with warm set it starts from the loop the nodes are already in.
 ---@param nodes GGNode[]
 ---@param distance (fun(a: GGNode, b: GGNode): number)?
 ---@param warm boolean?
