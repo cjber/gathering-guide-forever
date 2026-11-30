@@ -8,6 +8,17 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.2.5] - 2026-11-30
+
+### Changed
+
+- Mining and herbalism loops take less walking between gathering spots.
+- **The starting zones' smaller nodes are planned as nodes of their own.** Poor Copper Vein, Wilted Peacebloom and Stunted Silverleaf have their own requirement row, show apart in zone pages, tours and the farming list, and a tour drops them under the same skill-up rule as any node.
+
+### Fixed
+
+- **Marefoil is gathered and planned.** Its Herbalism 300 requirement, item and map picture are in, so tours, zone ranking and the farming list include it. Demonsage and Heavy Thorium Vein already were.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
