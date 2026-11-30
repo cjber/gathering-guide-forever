@@ -43,6 +43,60 @@ for i = 1, #order do
 	assert(job.order[i].coord == order[i].coord, "sliced work matches one call")
 end
 
+-- Four seeded clusters where the nearest-neighbour start and queued moves alone settle at 4502.6077716745 yards.
+local seed = 1
+local function Random()
+	seed = seed * 48271 % 2147483647
+	return seed / 2147483647
+end
+local clusters = {}
+for i = 1, 4 do
+	clusters[i] = { x = Random() * 1000, y = Random() * 1000 }
+end
+local clustered, shuffled = {}, {}
+for i = 1, 40 do
+	local center = clusters[(i - 1) % #clusters + 1]
+	local node = {
+		uiMapID = 1,
+		kind = "Mining",
+		coord = i,
+		nodeID = i,
+		wx = center.x + (Random() * 2 - 1) * 150,
+		wy = center.y + (Random() * 2 - 1) * 150,
+	}
+	clustered[i] = node
+	shuffled[(i * 17) % 40 + 1] = node
+end
+local improved, improvedYards = Order.Solve(clustered)
+assert(improvedYards < 4502.6077716745 - 1e-6, "iterated search escapes the plain local optimum")
+local repeated = Order.Solve(clustered)
+local reordered = Order.Solve(shuffled)
+assert(#improved == #clustered, "the kick keeps every stop")
+local kickedStops = {}
+for i, node in ipairs(improved) do
+	assert(not kickedStops[node], "the kick never repeats a stop")
+	kickedStops[node] = true
+	assert(node == repeated[i] and node == reordered[i], "the kick is deterministic and independent of input order")
+end
+
+local function Walking(a, b)
+	return Order.Distance(a, b) + math.abs(a.wx - b.wx) * 0.3
+end
+local function SolveWalking(input, warm)
+	local walking = Order.Begin(input, Walking, warm)
+	while walking.Step() == "working" do
+	end
+	assert(walking.status == "ready", "the walking solve finishes")
+	local total = 0
+	for i, node in ipairs(walking.order) do
+		total = total + Walking(node, walking.order[i % #walking.order + 1])
+	end
+	return walking.order, total
+end
+local walkingOrder, walkingYards = SolveWalking(clustered)
+local _, warmYards = SolveWalking(walkingOrder, true)
+assert(warmYards <= walkingYards + 1e-6, "warm search keeps or shortens the loop under the walking cost")
+
 -- A line of nodes loops out and back.
 local line = {}
 for i = 1, 5 do

@@ -35,6 +35,7 @@ ns.NodeArt = {
 	["Lesser Bloodstone Deposit"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\Bloodstone.tga",
 	["Liferoot"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\Liferoot.tga",
 	["Mageroyal"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\Mageroyal.tga",
+	["Marefoil"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\Marefoil.tga",
 	["Mithril Deposit"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\Mithril.tga",
 	["Mountain Silversage"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\MountainSilversage.tga",
 	["Ooze Covered Gold Vein"] = "Interface\\AddOns\\GatheringGuideForever\\media\\Nodes\\Gold.tga",

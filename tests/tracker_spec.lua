@@ -74,7 +74,7 @@ end
 OBJECTIVE_DASH_STYLE_HIDE, OBJECTIVE_DASH_STYLE_HIDE_AND_COLLAPSE = 2, 3
 ns.DB.showTracker = true
 ns.ItemIDs = { ["Copper Ore"] = 2770 }
-ns.OreNodes = { ["Copper Ore"] = { "Copper Vein" } }
+ns.OreNodes, ns.HerbNodes = { ["Copper Ore"] = { "Copper Vein" } }, {}
 local bags = { [2770] = 5 }
 C_Item = {
 	GetItemCount = function(item)

@@ -93,8 +93,8 @@ Saved farming settings from Shortest Path Forever are read once and never change
 - The time to a skill assumes the same loop every lap. It is left off when the loop's nodes cannot take you that far.
 - Nodes are whatever your GatherMate2 database holds.
 - Node and item names are in English in every client language.
-- Marefoil is left out: the skill it needs is not known yet.
-- A smaller starting-zone node is told apart by where it spawns, from Wowhead's positions: a GatherMate2 record away from those spots wears the ordinary picture. So do Zephras Isle's poor copper veins, most of which spawn where ordinary veins do.
+- A smaller starting-zone node is planned as a node of its own, with Wowhead's requirement (1, the same as the ordinary node's). No source gives it a skill-up range or a yield of its own, so it follows the same skill-up rule and counts as one item.
+- It is told apart by where it spawns, from Wowhead's positions: a GatherMate2 record away from those spots is the ordinary node. So are Zephras Isle's poor copper veins, most of which spawn where ordinary veins do.
 
 ## Credits
 

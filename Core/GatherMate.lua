@@ -49,16 +49,12 @@ local function Walk(kind, fn)
 	end
 end
 
--- The requirement of a node this addon knows, by GatherMate2's node ID.
+-- The name of a node this addon knows a requirement for, by GatherMate2's node ID.
 ---@param nodeID number
 ---@return string? name
----@return number[]? skill
 local function Known(nodeID)
 	local name = ns.NodeNames[nodeID]
-	local skill = name and ns.NodeSkills[name]
-	if skill then
-		return name, skill
-	end
+	return name and ns.NodeSkills[name] and name or nil
 end
 
 -- How far, in map percent on each axis, a record may sit from a small spawn and still be it. The spawns are given to
@@ -142,8 +138,11 @@ function GM.Nodes(uiMapID, kind)
 	end
 	for coord, nodeID in gm:GetNodesForZone(uiMapID, kind, false) do
 		local x, y = gm:DecodeLoc(coord)
-		local name, skill = Known(nodeID)
-		if name and skill and x and y then
+		local name = Known(nodeID)
+		if name and x and y then
+			-- A smaller node is planned as its own: its name and its row of Data/NodeSkills.lua.
+			name = GM.Variant(uiMapID, nodeID, coord, x, y) or name
+			local skill = ns.NodeSkills[name]
 			nodes[#nodes + 1] = {
 				uiMapID = uiMapID,
 				kind = kind,
@@ -206,12 +205,11 @@ local BEVEL = 0.08
 ---@param name string
 ---@param kind string
 ---@param nodeID number
----@param variant string? the smaller node's name
 ---@return number|string? texture
 ---@return number inset
-function GM.Icon(style, name, kind, nodeID, variant)
+function GM.Icon(style, name, kind, nodeID)
 	if style == "gathering" then
-		return ns.NodeArt[variant or name], 0
+		return ns.NodeArt[name], 0
 	elseif style == "blizzard" then
 		return ns.Planner.ItemIcon(name), BEVEL
 	end

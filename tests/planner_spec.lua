@@ -380,7 +380,7 @@ end
 -- A node wears its item's icon, a vein its ore's, and an unknown name the profession's atlas.
 do
 	ns.ItemIDs = { ["Copper Ore"] = 2770 }
-	ns.OreNodes = { ["Copper Ore"] = { "Copper Vein" } }
+	ns.OreNodes, ns.HerbNodes = { ["Copper Ore"] = { "Copper Vein" } }, {}
 	ns.KIND_ATLAS = { Mining = "ore" }
 	C_Item = {
 		GetItemIconByID = function(id)

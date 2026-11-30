@@ -55,4 +55,5 @@ ns.NodeNames = {
 	[431] = "Black Lotus",
 	[4201] = "Heavy Thorium Vein",
 	[4401] = "Demonsage",
+	[4402] = "Marefoil",
 }

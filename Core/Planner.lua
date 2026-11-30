@@ -20,12 +20,12 @@ function Planner.Items()
 	local items = {}
 	for item in pairs(ns.ItemIDs) do
 		local nodes = ns.OreNodes[item]
-		items[item] = { kind = nodes and "Mining" or "Herb Gathering", nodes = nodes or { item } }
+		items[item] = { kind = nodes and "Mining" or "Herb Gathering", nodes = nodes or ns.HerbNodes[item] or { item } }
 	end
 	return items
 end
 
--- The herb or ore behind a name: itself for an item, which a herb node shares, else the ore a vein gives.
+-- The herb or ore behind a name: itself for an item, which a herb node shares, else what a vein or plant gives.
 ---@param name string
 ---@return string?
 local function Item(name)
@@ -36,6 +36,13 @@ local function Item(name)
 		for _, vein in ipairs(veins) do
 			if vein == name then
 				return ore
+			end
+		end
+	end
+	for herb, plants in pairs(ns.HerbNodes) do
+		for _, plant in ipairs(plants) do
+			if plant == name then
+				return herb
 			end
 		end
 	end
