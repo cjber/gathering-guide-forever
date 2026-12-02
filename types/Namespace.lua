@@ -22,6 +22,18 @@
 ---@field pairs GGWalkCosts
 ---@field order string[]? the walking loop last worked out, as node identities
 
+---@class GGDenseLoop
+---@field order GGNode[] the full loop before selecting a run
+---@field ranks table<string, number>? skill ranks, or nil for a shopping list
+---@field wanted table<string, string>? item by node name
+---@field missing table<string, number>? items still needed
+---@field respawnMinutes number
+
+---@class GGSavedSettings
+---@field [string] any
+---@field respawnMinutes number
+---@field denseLoops boolean
+
 ---@class GGWalk a walking order being worked out
 ---@field signature string
 ---@field zone GGWalkZone
@@ -53,6 +65,7 @@
 ---@class GGNamespace
 ---@field [string] any
 ---@field L table<string, string>
+---@field DB GGSavedSettings
 ---@field core table
 ---@field Credits table
 ---@field NodeNames table<number, string>

@@ -353,4 +353,55 @@ best = Find(ns.Panel.ListSpecs(Nothing), "card", "Full")
 assert(best.lines[1] == "Whole list in about 15 min", best.lines[1])
 assert(best.lines[2] == "Copper Ore 30 · Silver Ore 6", best.lines[2])
 
+-- Use the same context-menu callback the cog uses.
+do
+	local changed, refreshes = {}, 0
+	ns.Tour.OnSettingChanged = function(key)
+		changed[#changed + 1] = key
+	end
+	ns.On = function() end
+	H.Load(ns, "Core/Settings.lua")
+	ns.Panel.Refresh = function()
+		refreshes = refreshes + 1
+	end
+	local boxes, menus = {}, {}
+	local root = {
+		CreateTitle = function() end,
+		CreateCheckbox = function(_, label, selected, choose)
+			boxes[label] = { selected = selected, choose = choose }
+			return { AddInitializer = function() end, SetTooltip = function() end }
+		end,
+		CreateButton = function(_, label)
+			local choices = {}
+			menus[label] = choices
+			return {
+				SetTooltip = function() end,
+				CreateRadio = function(_, _, selected, choose, value)
+					choices[#choices + 1] = { selected = selected, choose = choose, value = value }
+				end,
+			}
+		end,
+	}
+	ForeverCore.ContextMenu = function(_, build)
+		build(nil, root)
+	end
+	ns.DB.respawnMinutes, ns.DB.denseLoops = 10, false
+	local ranks = { Mining = 146 }
+	local before = ns.Planner.Key(ranks, true)
+	ns.Panel.OpenSettings({})
+	local times = menus["Node respawn time"]
+	assert(#times == 5, "five respawn choices")
+	for i, value in ipairs({ 5, 10, 15, 20, 30 }) do
+		assert(times[i].value == value and times[i].selected(value) == (value == 10))
+	end
+	times[5].choose(times[5].value)
+	local after = ns.Planner.Key(ranks, true)
+	assert(ns.DB.respawnMinutes == 30 and before ~= after, "a new lap floor replans")
+	local shorter = boxes["Shorter loops when each node respawns on its own"]
+	assert(not shorter.selected(), "shorter loops start off")
+	shorter.choose()
+	assert(shorter.selected() and after ~= ns.Planner.Key(ranks, true), "toggling shorter loops replans")
+	assert(refreshes == 2 and table.concat(changed, ",") == "respawnMinutes,denseLoops")
+end
+
 print("panel_spec ok")

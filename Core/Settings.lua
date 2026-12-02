@@ -11,11 +11,22 @@ local Settings = {}
 ns.SettingsModule = Settings
 
 Settings.options = {
+	{ key = "denseLoops", label = L["Shorter loops when each node respawns on its own"] },
 	{ key = "skipNoSkillUp", label = L["Skip nodes with no skill-up"] },
 	{ key = "loopOnMap", label = L["Draw the loop on the world map"] },
 	{ key = "onlyGatheringPins", label = L["Only show Gathering pins on the map"] },
 	{ key = "showTracker", label = L["Show the Gathering Tour in the objective tracker"] },
 }
+
+Settings.respawnChoices = { 5, 10, 15, 20, 30 }
+
+---@param minutes number
+function Settings.SetRespawnMinutes(minutes)
+	ns.DB.respawnMinutes = minutes
+	if ns.Tour then
+		ns.Tour.OnSettingChanged("respawnMinutes")
+	end
+end
 
 -- The pictures herb and ore nodes can wear on the loop and on GatherMate2's pins (GatherMate.Icon).
 ---@type {style: GGIconStyle, label: string}[]

@@ -1432,7 +1432,7 @@ end
 
 -- The settings, as a menu on the overview's cog.
 ---@param owner Button
-local function OpenSettings(owner)
+function Panel.OpenSettings(owner)
 	ForeverCore.ContextMenu(owner, function(_, root)
 		root:CreateTitle(L["Gathering Guide"])
 		-- menu-scroll-ok: the addon's few fixed settings
@@ -1449,6 +1449,16 @@ local function OpenSettings(owner)
 			if TIPS[option.key] then
 				Tip(entry, TIPS[option.key])
 			end
+		end
+		local respawn = root:CreateButton(L["Node respawn time"])
+		-- menu-scroll-ok: five fixed times
+		for _, minutes in ipairs(ns.SettingsModule.respawnChoices) do
+			respawn:CreateRadio(L["%d minutes"]:format(minutes), function(value)
+				return ns.DB.respawnMinutes == value
+			end, function(value)
+				ns.SettingsModule.SetRespawnMinutes(value)
+				Panel.Refresh()
+			end, minutes)
 		end
 		local icons = root:CreateButton(L["Node icons"])
 		Tip(icons, ICONS_TIP)
@@ -1505,7 +1515,7 @@ local function Build()
 			art:SetBlendMode("ADD")
 		end
 	end
-	cog:SetScript("OnClick", OpenSettings)
+	cog:SetScript("OnClick", Panel.OpenSettings)
 	cog:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(L["Settings"])

@@ -109,13 +109,32 @@ local function Submit()
 	return true
 end
 
+-- The first profession in ns.Kinds order a loop has nodes of: the art of its Continue card.
+---@param order GGNode[]
+---@return string
+local function FirstKind(order)
+	local present = {}
+	for _, node in ipairs(order) do
+		present[node.kind] = true
+	end
+	for _, k in ipairs(ns.Kinds) do
+		if present[k.kind] then
+			return k.kind
+		end
+	end
+	error("a loop without a gathering profession")
+end
+
 -- Takes up the walking order, once there is one, from the node the tour was about to head for, going round the way
 -- that comes back to the node just reached latest.
 ---@param reached GGNode
 ---@return boolean taken
 local function Reorder(reached)
 	local tour = assert(state)
-	local walked = not tour.walked and ns.Planner.Walked(tour.order)
+	if tour.walked then
+		return false
+	end
+	local walked, seconds = ns.Planner.Walked(tour.order, tour.dense)
 	if not walked then
 		return false
 	end
@@ -124,15 +143,21 @@ local function Reorder(reached)
 	for i, node in ipairs(walked) do
 		at[node] = i
 	end
-	local order = ns.Order.Rotate(walked, at[upcoming])
-	if (at[reached] - at[upcoming]) % #order < #order / 2 then
-		local back = { upcoming }
+	local start = at[upcoming] or ns.Order.Nearest(walked, { x = reached.wx, y = reached.wy }) or 1
+	local order = ns.Order.Rotate(walked, start)
+	if at[reached] and (at[reached] - start) % #order < #order / 2 then
+		local back = { order[1] }
 		for i = #order, 2, -1 do
 			back[#back + 1] = order[i]
 		end
 		order = back
 	end
 	tour.order, tour.pos, tour.walked, tour.batch = order, 1, true, nil
+	if seconds then
+		tour.seconds = seconds
+		tour.kind = FirstKind(order)
+		ns.Session.Track({ order = order, list = tour.list })
+	end
 	return true
 end
 
@@ -170,22 +195,6 @@ local function Observed(phase, index)
 	end)
 end
 
--- The first profession in ns.Kinds order a loop has nodes of: the art of its Continue card.
----@param order GGNode[]
----@return string
-local function FirstKind(order)
-	local present = {}
-	for _, node in ipairs(order) do
-		present[node.kind] = true
-	end
-	for _, k in ipairs(ns.Kinds) do
-		if present[k.kind] then
-			return k.kind
-		end
-	end
-	error("a loop without a gathering profession")
-end
-
 -- Starts a tour over a planned zone. Returns whether it started and why not: "navigation" when Shortest Path Forever
 -- lacks the API, "blocked" when combat or a corpse holds guidance, "empty" when nothing is left to gather.
 ---@param plan table a Planner zone: uiMapID, name, order
@@ -202,7 +211,7 @@ function Tour.Start(plan)
 	if #plan.order == 0 then
 		return false, "empty"
 	end
-	local walked = ns.Planner.Walked(plan.order)
+	local walked, seconds = ns.Planner.Walked(plan.order, plan.dense)
 	local order = walked or plan.order
 	local player = ns.World.Player()
 	if player then
@@ -217,7 +226,8 @@ function Tour.Start(plan)
 		name = plan.name,
 		list = plan.list == true,
 		uiMapID = plan.uiMapID,
-		seconds = plan.seconds,
+		seconds = seconds or plan.seconds,
+		dense = plan.dense,
 		order = order,
 		pos = 1,
 		visited = 0,
@@ -235,7 +245,7 @@ function Tour.Start(plan)
 		unobserve()
 	end
 	unobserve = ns.Navigation.Observe(Observed)
-	ns.Session.Begin(plan, GetServerTime())
+	ns.Session.Begin({ order = order, list = plan.list }, GetServerTime())
 	ns.MapFocus.Sync()
 	Notify()
 	return true
@@ -343,7 +353,7 @@ local function Resume(saved)
 	state = saved.tour
 	if not state.walked then
 		-- Carries the walking order on where the reload left it.
-		ns.Planner.Walked(state.order)
+		ns.Planner.Walked(state.order, state.dense)
 	end
 	ns.Session.Continue(saved.session)
 	Submit()

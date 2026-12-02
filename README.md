@@ -83,13 +83,15 @@ GatherMate2 starts with no node locations and records each node you gather. To f
 | `/gathering`, `/ggf` | Open the Gathering page on the world map |
 | `/ggf report` | Open the bug report window |
 
+The Gathering page settings let you choose a node respawn time of 5, 10, 15, 20 or 30 minutes. "Shorter loops when each node respawns on its own" can favour a run of nearby nodes that yields more per minute.
+
 Saved farming settings from Shortest Path Forever are read once and never changed.
 
 ## Known limitations
 
 - Skill-up chances follow Classic's rule: a node gives a skill point for certain while your skill is under 25 above its requirement, then 75%, 25% and never from 100 above. WoW: Forever may differ.
 - The rate assumes a walking pace of 7 yards a second and 5 seconds at each node. The loop is a close approximation of the shortest one, not the exact shortest. The zone page's times and rates use the loop's straight-line length. Each walk is measured in one direction, so where a drop makes the way back longer the loop can still take you that way.
-- A lap takes at least ten minutes, the assumed time a node needs to respawn: no source gives Forever's real time. A zone's rate also counts the trip there from where you stand when it is planned.
+- The estimated lap time has an assumed respawn floor of ten minutes by default. You can change it in settings. No source gives Forever's actual respawn time or says whether each spawn point has its own timer, so shorter loops are off by default. A zone's rate also counts the trip there from where you stand when it is planned.
 - The time to a skill assumes the same loop every lap. It is left off when the loop's nodes cannot take you that far.
 - Nodes are whatever your GatherMate2 database holds.
 - Node and item names are in English in every client language.

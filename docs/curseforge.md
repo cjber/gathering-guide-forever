@@ -48,7 +48,7 @@ Skill-up chances follow Classic's rule: certain while your skill is under 25 abo
 
 Node and item names are in English in every client language. A smaller starting-zone node is planned as a node of its own with the requirement Wowhead gives it, and no source gives it a skill-up range or a yield of its own. It is told apart by where it spawns: a record away from those spots, or a poor copper vein on Zephras Isle, is the ordinary node.
 
-A lap takes at least ten minutes, the assumed time a node needs to respawn: no source gives Forever's real time. A zone's rate also counts the trip there from where you stand when it is planned. The time to a skill is left off when a loop's nodes cannot take you that far.
+The estimated lap time has an assumed respawn floor of ten minutes by default. You can change it in settings. No source gives Forever's actual respawn time or says whether each spawn point has its own timer, so shorter loops are off by default. A zone's rate also counts the trip there from where you stand when it is planned. The time to a skill is left off when a loop's nodes cannot take you that far.
 
 ## Usage
 

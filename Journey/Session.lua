@@ -119,25 +119,39 @@ function Session.Continue(running)
 	ticker = C_Timer.NewTicker(RATE_REFRESH_SECONDS, Notify)
 end
 
--- Starts a session for a tour, replacing any earlier one. Counts start from what the bags hold now.
+-- Adds anything a new tour order can give while keeping the tallies already gathered.
 ---@param plan table a Planner zone
----@param now number seconds
-function Session.Begin(plan, now)
-	local entries = {}
-	for i, want in ipairs(Session.Wanted(plan)) do
-		entries[i] = Entry(want.item)
+function Session.Track(plan)
+	local running = assert(session)
+	local tracked = {}
+	for _, entry in ipairs(running.entries) do
+		tracked[entry.item] = true
+	end
+	for _, want in ipairs(Session.Wanted(plan)) do
+		if not tracked[want.item] then
+			running.entries[#running.entries + 1] = Entry(want.item)
+		end
 	end
 	local present = {}
 	for _, node in ipairs(plan.order) do
 		present[node.kind] = true
 	end
-	local skills = {}
+	for _, skill in ipairs(running.skills) do
+		present[skill.kind] = nil
+	end
 	for _, k in ipairs(ns.Kinds) do
 		if present[k.kind] then
-			skills[#skills + 1] = { kind = k.kind, line = k.line, start = (ns.Skills.Rank(k.line)) }
+			running.skills[#running.skills + 1] = { kind = k.kind, line = k.line, start = (ns.Skills.Rank(k.line)) }
 		end
 	end
-	Session.Continue({ startedAt = now, list = plan.list == true, entries = entries, skills = skills })
+end
+
+-- Starts a session for a tour, replacing any earlier one. Counts start from what the bags hold now.
+---@param plan table a Planner zone
+---@param now number seconds
+function Session.Begin(plan, now)
+	Session.Continue({ startedAt = now, list = plan.list == true, entries = {}, skills = {} })
+	Session.Track(plan)
 end
 
 -- Ends the session and the loot window it was watching, so loot still open does not reach the next tour.
