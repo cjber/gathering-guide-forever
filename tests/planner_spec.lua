@@ -66,18 +66,25 @@ assert(value == 42 and failed == 1, "a finished plan is delivered")
 -- A lap is never shorter than a respawn, so a one-node zone cannot beat a real loop, and the trip there counts.
 ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE = 7, 5
 ns.DB.respawnMinutes = 5
-assert(ns.Planner.Seconds(0, 1) == 300, "a five-minute setting floors a short lap at 300 seconds")
+assert(ns.Planner.Seconds(0, { { required = 1 } }) == 300, "a five-minute setting floors a short lap at 300 seconds")
 ns.DB.respawnMinutes = 30
-assert(ns.Planner.Seconds(0, 1) == 1800, "a thirty-minute setting floors a short lap at 1800 seconds")
+assert(
+	ns.Planner.Seconds(0, { { required = 1 } }) == 1800,
+	"a thirty-minute setting floors a short lap at 1800 seconds"
+)
 ns.DB.respawnMinutes = 10
 local R = 600
-assert(ns.Planner.Seconds(0, 1) == R, "one node still takes a respawn")
-local single = ns.Planner.Rate(1, ns.Planner.Seconds(0, 1), 0)
-local loop = ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 0)
+assert(ns.Planner.Seconds(0, { { required = 1 } }) == R, "one node still takes a respawn")
+local single = ns.Planner.Rate(1, ns.Planner.Seconds(0, { { required = 1 } }), 0)
+local ore = {}
+for i = 1, 20 do
+	ore[i] = { required = 1 }
+end
+local loop = ns.Planner.Rate(20, ns.Planner.Seconds(2800, ore), 0)
 assert(loop > single * 10, "a real loop beats a one-node zone")
-assert(ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 1320) < loop, "travel lowers the rate")
+assert(ns.Planner.Rate(20, ns.Planner.Seconds(2800, ore), 1320) < loop, "travel lowers the rate")
 assert(
-	ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 3000) < ns.Planner.Rate(10, ns.Planner.Seconds(1400, 10), 0),
+	ns.Planner.Rate(20, ns.Planner.Seconds(2800, ore), 3000) < ns.Planner.Rate(10, ns.Planner.Seconds(1400, ore), 0),
 	"a far zone loses to a near one of similar yield"
 )
 
@@ -358,7 +365,14 @@ do
 	local list = ns.Planner.ListZones(4, function()
 		steps[#steps + 1] = "yield"
 	end)
-	assert(table.concat(steps, " ") == "estimate yield estimate yield", "a chance to end the frame after each estimate")
+	while steps[1] == "yield" do
+		table.remove(steps, 1)
+	end
+	local trace = table.concat(steps, " ")
+	assert(
+		trace == "estimate yield estimate yield",
+		"after the zone scan, a chance to end the frame after each estimate"
+	)
 	ns.Navigation.Estimate = estimate
 	assert(list[1].uiMapID == 1426, "12 missing: the near zone finishes first")
 	local whole = 26215 * 12 / 183 / 7 + 12 * 5 + 217
@@ -572,6 +586,129 @@ do
 	finish(7)
 	assert(first == 1 and second == 1, "each waiting view once")
 	assert(ns.Planner.Result("shared", nil, First) == 7 and first == 1, "a kept result calls nobody")
+end
+
+-- Use the closest fishable area level, including a subzone, and estimate only the displayed trips.
+do
+	local calls = {}
+	ns.FishingLevels = { [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205 } }
+	ns.World = {
+		PlayerMap = function()
+			return 2
+		end,
+	}
+	ns.Planner.ZoneName = tostring
+	ns.Navigation.Estimate = function(map, x, y)
+		assert(x == 0.5 and y == 0.5)
+		calls[#calls + 1] = map
+		return 180
+	end
+	local fishingRanks, fishable = ns.Planner.FishingZones(140, 2)
+	assert(fishable == 3 and #fishingRanks == 2 and fishingRanks[1].uiMapID == 3 and fishingRanks[2].uiMapID == 2)
+	assert(fishingRanks[1].base == 55 and fishingRanks[1].highest == 130 and fishingRanks[1].catch == 0.15)
+	assert(fishingRanks[1].travel == 180 and fishingRanks[2].travel == 0 and table.concat(calls) == "3")
+	fishingRanks = ns.Planner.FishingZones(120)
+	assert(fishingRanks[1].uiMapID == 2 and fishingRanks[2].level == 55 and fishingRanks[2].highest == 130)
+	-- A negative classic-db base reads as level 1 and catches for certain.
+	assert(fishingRanks[3].uiMapID == 1 and fishingRanks[3].level == 1 and fishingRanks[3].base == 1)
+	assert(fishingRanks[3].catch == 1)
+end
+
+-- A mixed school contributes each requested fish once per visit, alongside ore.
+do
+	local fish = H.Namespace()
+	fish.DB.respawnMinutes, fish.WALK_YARDS_PER_SECOND, fish.SECONDS_PER_NODE = 10, 7, 5
+	fish.Kinds = { { kind = "Fishing", line = 356, farmOnly = true }, { kind = "Mining", line = 186 } }
+	fish.NodeYields, fish.SmallNodes = {}, {}
+	H.Load(
+		fish,
+		"Data/FishingPools.lua",
+		"Data/Items.lua",
+		"Data/NodeNames.lua",
+		"Data/NodeSkills.lua",
+		"Core/Skills.lua",
+		"Core/GatherMate.lua",
+		"Journey/Order.lua",
+		"Core/Planner.lua"
+	)
+	fish.World = {
+		Point = function(_, x, y)
+			return { map = 0, x = x * 100, y = y * 100 }
+		end,
+	}
+	fish.Navigation = {
+		Estimate = function()
+			return 20
+		end,
+	}
+	C_SkillInfo.GetSkillLineInfoByID = function()
+		return { skillLevel = 130, maxSkillLevel = 150 }
+	end
+	C_Item = {
+		GetItemCount = function()
+			return 0
+		end,
+	}
+	local stores = { Fishing = { [2] = { [10] = 120, [30] = 108 } }, Mining = { [2] = { [20] = 201 } } }
+	GatherMate2 = {
+		gmdbs = { Fishing = { __gm2_base_storage = stores.Fishing }, Mining = { __gm2_base_storage = stores.Mining } },
+		GetNodesForZone = function(_, map, kind)
+			return pairs(stores[kind][map])
+		end,
+		DecodeLoc = function(_, coord)
+			return coord / 100, 0.5
+		end,
+	}
+	fish.Char.list = {
+		{ item = "Oily Blackmouth", need = 5 },
+		{ item = "Firefin Snapper", need = 5 },
+		{ item = "Copper Ore", need = 1 },
+	}
+	assert(fish.ItemIDs["Oily Blackmouth"] == 6358 and fish.Planner.Items()["Oily Blackmouth"].kind == "Fishing")
+	assert(#fish.Planner.Zones({ Fishing = 130 }) == 0 and #fish.Planner.Nodes(2, { Fishing = 130 }) == 0)
+	local plan = fish.Planner.ListZones(1)[1]
+	assert(plan.list and plan.count == 2 and plan.travel == 20, "one school and one vein, no unrelated pool")
+	assert(plan.found["Oily Blackmouth"] == 0.19444444 and plan.found["Firefin Snapper"] == 0.19444444)
+	assert(plan.found["Copper Ore"] == 1)
+	-- Run the normal tour and navigation adapter against the published route API.
+	local routed
+	ShortestPathForever = {
+		API = {
+			version = 2,
+			minor = 14,
+			NavigateRoute = function(owner, stops, options)
+				assert(owner == "GatheringGuideForever" and options.policy == "walking" and options.loop)
+				routed = stops
+				return true
+			end,
+			ObserveStops = function()
+				return function() end
+			end,
+			JourneyState = function()
+				return {}
+			end,
+		},
+	}
+	fish.MapHold = function() end
+	fish.MapFocus = { Sync = function() end }
+	fish.On = function() end
+	fish.World.Player = function() end
+	fish.Session = { Begin = function() end, SkillUps = function() end, End = function() end }
+	GetServerTime = function()
+		return 1
+	end
+	H.Load(fish, "Core/Navigation.lua", "Journey/Tour.lua")
+	assert(fish.Tour.Start(plan))
+	assert(#routed == 2 and fish.Tour.Progress().list)
+	local pool = routed[1].title == "School of Tastyfish" and routed[1] or routed[2]
+	assert(pool.title == "School of Tastyfish" and pool.map == 2 and pool.x == 0.1 and pool.y == 0.5)
+	fish.Tour.Stop(true)
+	assert(not fish.Tour.Active())
+	fish.Navigation.Estimate = function()
+		return 20
+	end
+	stores.Fishing[2] = {}
+	assert(fish.Planner.ListZones(1)[1].count == 1, "no unrecorded pools are added")
 end
 
 print("planner_spec ok")

@@ -82,3 +82,8 @@ ns.ItemIDs = {
 	["Wild Steelbloom"] = 3355,
 	["Wintersbite"] = 3819,
 }
+
+-- Fish with a recorded pool source, generated from Classic loot and Forever item data.
+for name, id in pairs(ns.FishItemIDs or {}) do
+	ns.ItemIDs[name] = id
+end

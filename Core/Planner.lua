@@ -4,7 +4,7 @@ if ns.broken then
 	return
 end
 
--- Plans loops and rates from the player's GatherMate2 nodes and skills. A plan is made for `ranks`, the skill in each
+-- Plans loops and rates from gathering stops and the player's skills. A plan is made for `ranks`, the skill in each
 -- profession the player has by GatherMate2's kind: one loop per zone through the nodes of all of them, each node's
 -- chance read from its own profession's skill. A zone's loop is built once and the skill-up chances are read from it,
 -- so a new skill level can reuse the full order before choosing a shorter loop.
@@ -15,12 +15,27 @@ ns.Planner = Planner
 local loops = {}
 
 -- Items the list can hold, each with the nodes it comes from, by name.
----@return table<string, {kind: string, nodes: string[]}>
+---@return table<string, {kind: string, nodes: string[], required: number?}>
 function Planner.Items()
 	local items = {}
 	for item in pairs(ns.ItemIDs) do
-		local nodes = ns.OreNodes[item]
-		items[item] = { kind = nodes and "Mining" or "Herb Gathering", nodes = nodes or ns.HerbNodes[item] or { item } }
+		if
+			not (ns.FishItemIDs and ns.FishItemIDs[item])
+			and not (ns.SkinningItemSkills and ns.SkinningItemSkills[item])
+		then
+			local nodes = ns.OreNodes[item]
+			items[item] =
+				{ kind = nodes and "Mining" or "Herb Gathering", nodes = nodes or ns.HerbNodes[item] or { item } }
+		end
+	end
+	for _, pool in pairs(ns.FishingPools or {}) do
+		for item in pairs(pool.fish) do
+			items[item] = items[item] or { kind = "Fishing", nodes = {}, required = 1 }
+			table.insert(items[item].nodes, pool.name)
+		end
+	end
+	for item, required in pairs(ns.SkinningItemSkills or {}) do
+		items[item] = { kind = "Skinning", nodes = {}, required = required }
 	end
 	return items
 end
@@ -76,7 +91,7 @@ function Planner.NodeTable(nodes)
 			byName[node.name] = entry
 			list[#list + 1] = entry
 		end
-		entry.count = entry.count + 1
+		entry.count = entry.count + (node.skins or 1)
 	end
 	table.sort(list, function(a, b)
 		if a.count ~= b.count then
@@ -97,7 +112,7 @@ local function Pace(zone, kind)
 	local counts = {}
 	for _, node in ipairs(zone.order) do
 		if node.kind == kind then
-			counts[node.required] = (counts[node.required] or 0) + 1
+			counts[node.required] = (counts[node.required] or 0) + (node.skins or 1)
 		end
 	end
 	return function(rank)
@@ -187,16 +202,8 @@ function Planner.Place(nodes)
 	return placed
 end
 
--- Seconds for one lap: walking the loop and gathering at every node, but never less than a node takes to respawn.
----@param yards number
----@param count number
----@param respawnMinutes number?
----@return number
-function Planner.Seconds(yards, count, respawnMinutes)
-	return math.max(
-		yards / ns.WALK_YARDS_PER_SECOND + count * ns.SECONDS_PER_NODE,
-		(respawnMinutes or ns.DB.respawnMinutes) * 60
-	)
+local function LapSeconds(yards, gathering, respawnMinutes)
+	return math.max(yards / ns.WALK_YARDS_PER_SECOND + gathering, respawnMinutes * 60)
 end
 
 -- Gains per ten minutes for one lap, counting the trip to the zone.
@@ -233,14 +240,19 @@ local function Signature(nodes)
 	return table.concat(ids, "|")
 end
 
--- The zones GatherMate2 holds nodes in for any of the professions.
+local function Source(kind)
+	return kind.source and ns[kind.source] or ns.GatherMate
+end
+
+-- The zones with stops for any of the professions.
 ---@param ranks table<string, number>
+---@param includePools boolean?
 ---@return number[]
-function Planner.Zones(ranks)
+function Planner.Zones(ranks, includePools)
 	local zones, seen = {}, {}
 	for _, k in ipairs(ns.Kinds) do
-		if ranks[k.kind] then
-			for _, uiMapID in ipairs(ns.GatherMate.Zones(k.kind)) do
+		if ranks[k.kind] and (includePools or not k.farmOnly) then
+			for _, uiMapID in ipairs(Source(k).Zones(k.kind)) do
 				if not seen[uiMapID] then
 					seen[uiMapID] = true
 					zones[#zones + 1] = uiMapID
@@ -255,12 +267,13 @@ end
 -- A zone's nodes of every one of the professions.
 ---@param uiMapID number
 ---@param ranks table<string, number>
+---@param includePools boolean?
 ---@return GGNode[]
-function Planner.Nodes(uiMapID, ranks)
+function Planner.Nodes(uiMapID, ranks, includePools)
 	local nodes = {}
 	for _, k in ipairs(ns.Kinds) do
-		if ranks[k.kind] then
-			for _, node in ipairs(ns.GatherMate.Nodes(uiMapID, k.kind)) do
+		if ranks[k.kind] and (includePools or not k.farmOnly) then
+			for _, node in ipairs(Source(k).Nodes(uiMapID, k.kind)) do
 				nodes[#nodes + 1] = node
 			end
 		end
@@ -277,7 +290,11 @@ function Planner.Eligible(nodes, ranks, skipNoSkillUp)
 	local result = {}
 	for _, node in ipairs(nodes) do
 		local rank = ranks[node.kind]
-		if rank and rank >= node.required and (ns.Skills.Chance(rank, node.required) > 0 or not skipNoSkillUp) then
+		if rank and not node.required then
+			if not skipNoSkillUp then
+				result[#result + 1] = node
+			end
+		elseif rank and rank >= node.required and (ns.Skills.Chance(rank, node.required) > 0 or not skipNoSkillUp) then
 			result[#result + 1] = node
 		end
 	end
@@ -306,16 +323,53 @@ function Planner.Loop(nodes, yield)
 end
 
 -- Add the node's expected items and return the share that fills the shopping list.
----@param found table<string, number>
----@param item string
----@param amount number
----@param missing number
----@return number
-local function CreditItems(found, item, amount, missing)
+local function CreditItem(found, item, amount, need)
 	local before = found[item] or 0
 	local after = before + amount
 	found[item] = after
-	return math.min(after, missing) - math.min(before, missing)
+	return math.min(after, need) - math.min(before, need)
+end
+
+-- Skinning clusters with the same level label can have different loot.
+local function LootKey(node)
+	return node.skins and NodeID(node) or node.name
+end
+
+local function CreditItems(found, amounts, missing, node)
+	-- Ore and herb tours, including saved tours, store one wanted item per node.
+	if type(amounts) == "string" then
+		return CreditItem(found, amounts, ns.NodeYields[node] or 1, missing[amounts])
+	end
+	local credited = 0
+	for item, amount in pairs(amounts) do
+		credited = credited + CreditItem(found, item, amount, missing[item])
+	end
+	return credited
+end
+
+local function GatherSeconds(node)
+	if node.skins then
+		return node.skins * ns.DB.skinningSeconds
+	end
+	local pool = not node.required and ns.FishingPools and ns.FishingPools[node.nodeID]
+	return pool and pool.catches * ns.Skills.SECONDS_PER_CAST or ns.SECONDS_PER_NODE
+end
+
+-- Walking and gathering time, floored at the respawn time for a full lap.
+---@param yards number
+---@param order GGNode[]
+---@param respawnMinutes number?
+---@return number
+function Planner.Seconds(yards, order, respawnMinutes)
+	local gathering = 0
+	for _, node in ipairs(order) do
+		gathering = gathering + GatherSeconds(node)
+	end
+	return LapSeconds(yards, gathering, respawnMinutes or ns.DB.respawnMinutes)
+end
+
+local function Expected(node, ranks)
+	return (node.skins or 1) * ns.Skills.Chance(ranks[node.kind], node.required)
 end
 
 -- With independent respawns, score every contiguous run by its expected gain divided by the floored lap time.
@@ -331,27 +385,26 @@ local function Densest(order, yards, selection, distance, yield)
 	local function Node(index)
 		return order[(index - 1) % size + 1]
 	end
-	local path, gain, items, amounts = { [0] = 0 }, { [0] = 0 }, {}, {}
-	local nodeYields = ns.NodeYields
+	local path, gain, gathering = { [0] = 0 }, { [0] = 0 }, { [0] = 0 }
+	local amounts = {}
 	local wanted, missing = selection.wanted, selection.missing
 	local available, fullItems = {}, 0
 	for i = 1, size do
 		local node = order[i]
 		path[i] = path[i - 1] + (size > 1 and distance(node, Node(i + 1)) or 0)
-		gain[i] = gain[i - 1] + (selection.ranks and ns.Skills.Chance(selection.ranks[node.kind], node.required) or 0)
+		gain[i] = gain[i - 1] + (selection.ranks and Expected(node, selection.ranks) or 0)
+		gathering[i] = gathering[i - 1] + GatherSeconds(node)
 		if wanted and missing then
-			local item = wanted[node.name]
-			items[i] = item
-			amounts[i] = nodeYields[node.name] or 1
-			fullItems = fullItems + CreditItems(available, item, amounts[i], missing[item])
+			amounts[i] = wanted[LootKey(node)]
+			fullItems = fullItems + CreditItems(available, amounts[i], missing, node.name)
 		end
 	end
 	for i = 1, size - 1 do
-		path[size + i], gain[size + i], items[size + i] = path[size] + path[i], gain[size] + gain[i], items[i]
-		amounts[size + i] = amounts[i]
+		path[size + i], gain[size + i] = path[size] + path[i], gain[size] + gain[i]
+		gathering[size + i] = gathering[size] + gathering[i]
 	end
 	local minutes = selection.respawnMinutes
-	local best = (missing and fullItems or gain[size]) / Planner.Seconds(yards, size, minutes)
+	local best = (missing and fullItems or gain[size]) / LapSeconds(yards, gathering[size], minutes)
 	local first, count = 1, size
 	for start, node in ipairs(order) do
 		local found, itemsInRun = {}, 0
@@ -359,12 +412,12 @@ local function Densest(order, yards, selection, distance, yield)
 			local last = start + length - 1
 			local lengthYards = length == 1 and 0 or path[last - 1] - path[start - 1] + distance(Node(last), node)
 			local value = gain[last] - gain[start - 1]
-			if missing then
-				local item = items[last]
-				itemsInRun = itemsInRun + CreditItems(found, item, amounts[last], missing[item])
+			if missing and wanted then
+				local index = (last - 1) % size + 1
+				itemsInRun = itemsInRun + CreditItems(found, amounts[index], missing, order[index].name)
 				value = itemsInRun
 			end
-			local rate = value / Planner.Seconds(lengthYards, length, minutes)
+			local rate = value / LapSeconds(lengthYards, gathering[last] - gathering[start - 1], minutes)
 			if rate > best then
 				best, first, count, yards = rate, start, length, lengthYards
 			end
@@ -385,7 +438,7 @@ end
 
 ---@param order GGNode[]
 ---@param ranks table<string, number>?
----@param wanted table<string, string>?
+---@param wanted table<string, string|table<string, number>>?
 ---@param missing table<string, number>?
 ---@return GGDenseLoop?
 local function DenseLoop(order, ranks, wanted, missing)
@@ -576,7 +629,7 @@ local walkingRuns = setmetatable({}, { __mode = "k" })
 -- in the background, one zone at a time, the one last asked for.
 ---@param order GGNode[] one zone's loop
 ---@param selection GGDenseLoop?
----@return GGNode[]?, number? seconds
+---@return GGNode[]?, number? seconds, number? yards
 function Planner.Walked(order, selection)
 	order = selection and selection.order or order
 	local nav = ns.Navigation.NavVersion()
@@ -615,16 +668,20 @@ function Planner.Walked(order, selection)
 						end
 					end
 					local selected, length = Densest(walked, yards, selection, distance, yield)
-					return { order = selected, seconds = Planner.Seconds(length, #selected, selection.respawnMinutes) }
+					return {
+						order = selected,
+						yards = length,
+						seconds = Planner.Seconds(length, selected, selection.respawnMinutes),
+					}
 				end, function(result)
-					run.order, run.seconds = result.order, result.seconds
+					run.order, run.yards, run.seconds = result.order, result.yards, result.seconds
 				end, function()
 					if walkingRuns[selection] == run then
 						walkingRuns[selection] = nil
 					end
 				end)
 			end
-			return run.order, run.seconds
+			return run.order, run.seconds, run.yards
 		end
 	end
 	local signature = Signature(order)
@@ -666,12 +723,12 @@ function Planner.Plan(uiMapID, ranks, skipNoSkillUp, yield)
 	if dense then
 		order, yards = Densest(order, yards, dense, ns.Order.Distance, yield)
 	end
-	local seconds = Planner.Seconds(yards, #order, dense and dense.respawnMinutes)
+	local seconds = Planner.Seconds(yards, order, dense and dense.respawnMinutes)
 	local expected = 0
 	---@type table<string, GGRange>
 	local ranges = {}
 	for _, node in ipairs(order) do
-		expected = expected + ns.Skills.Chance(ranks[node.kind], node.required)
+		expected = expected + Expected(node, ranks)
 		local range = ranges[node.kind] or { lowest = node.required, highest = node.required }
 		range.lowest = math.min(range.lowest, node.required)
 		range.highest = math.max(range.highest, node.required)
@@ -758,6 +815,52 @@ function Planner.Best(ranks, skipNoSkillUp, limit, yield)
 		zones[#zones] = nil
 	end
 	return zones, #plans
+end
+
+-- Rank by the highest fishable level in each zone, including its subzones.
+function Planner.FishingZones(rank, limit, yield, query)
+	local zones = {}
+	for uiMapID, levels in pairs(ns.FishingLevels) do
+		local best, low, high = -math.huge, math.huge, -math.huge
+		for _, level in pairs(levels) do
+			if level <= rank then
+				best = math.max(best, level)
+			end
+			low, high = math.min(low, level), math.max(high, level)
+		end
+		if best > -math.huge then
+			local name = Planner.ZoneName(uiMapID)
+			if not query or name:lower():find(query, 1, true) then
+				-- Starting waters have negative bases in classic-db: any skill fishes there, shown as level 1.
+				local base = levels[0]
+				zones[#zones + 1] = {
+					uiMapID = uiMapID,
+					name = name,
+					level = math.max(1, best),
+					base = base and math.max(1, base),
+					lowest = math.max(1, low),
+					highest = math.max(1, high),
+					catch = ns.Skills.FishingCatch(rank, best),
+				}
+			end
+		end
+	end
+	table.sort(zones, function(a, b)
+		return a.level == b.level and a.uiMapID < b.uiMapID or a.level > b.level
+	end)
+	local total = #zones
+	local here = ns.World.PlayerMap()
+	for i = total, (limit or total) + 1, -1 do
+		zones[i] = nil
+	end
+	for _, zone in ipairs(zones) do
+		-- The map centre is a trip reference. The player chooses where to fish.
+		zone.travel = zone.uiMapID == here and 0 or ns.Navigation.Estimate(zone.uiMapID, 0.5, 0.5)
+		if yield then
+			yield()
+		end
+	end
+	return zones, total
 end
 
 -- The skills the zones after this one are planned at: each at the one where this loop's highest node of its profession
@@ -864,7 +967,7 @@ function Planner.RemoveItem(item)
 end
 
 -- Best places to farm everything still needed on the list, by wanted nodes per ten minutes, best first. The list is
--- finite: a zone is credited with at most the items still missing that its own nodes give (one item per node), and
+-- finite: a zone is credited with at most the items still missing that its own nodes give, and
 -- only that many nodes are walked, so the trip there is weighed against them and not spread over a lap the player will
 -- not finish. A first pass meets only fresh nodes, so the respawn floor applies to a full lap alone. A zone that gives
 -- everything missing carries the whole list's seconds, trip included; the others name the items they come short of.
@@ -873,7 +976,6 @@ end
 ---@return table[]
 function Planner.ListZones(limit, yield)
 	local items = Planner.Items()
-	local nodeYields = ns.NodeYields
 	local rows = Planner.ListRows()
 	local wanted, kinds, missing = {}, {}, {}
 	for _, row in ipairs(rows) do
@@ -881,12 +983,24 @@ function Planner.ListZones(limit, yield)
 		if def and row.have < row.need then
 			missing[row.item] = row.need - row.have
 			kinds[def.kind] = true
-			for _, node in ipairs(def.nodes) do
-				wanted[node] = row.item
+			if not def.required then
+				for _, node in ipairs(def.nodes) do
+					wanted[node] = row.item
+				end
 			end
 		end
 	end
-	-- One loop per map across both professions, over the wanted nodes the player's skill can already gather.
+	if kinds.Fishing then
+		for _, pool in pairs(ns.FishingPools) do
+			for item, amount in pairs(pool.fish) do
+				if missing[item] then
+					wanted[pool.name] = wanted[pool.name] or {}
+					wanted[pool.name][item] = amount
+				end
+			end
+		end
+	end
+	-- One loop per map over the wanted nodes and recorded pools the player can gather.
 	local ranks = {}
 	for kind, rank in pairs(ns.Skills.Ranks()) do
 		if kinds[kind] then
@@ -894,15 +1008,30 @@ function Planner.ListZones(limit, yield)
 		end
 	end
 	local byMap, maps = {}, {}
-	for _, uiMapID in ipairs(Planner.Zones(ranks)) do
-		for _, node in ipairs(Planner.Eligible(Planner.Place(Planner.Nodes(uiMapID, ranks)), ranks, false)) do
-			if wanted[node.name] then
+	for _, uiMapID in ipairs(Planner.Zones(ranks, true)) do
+		for _, node in ipairs(Planner.Eligible(Planner.Place(Planner.Nodes(uiMapID, ranks, true)), ranks, false)) do
+			local key = LootKey(node)
+			if node.skins then
+				local amounts = ns.Skinning.Yields(node)
+				for item in pairs(amounts) do
+					if not missing[item] then
+						amounts[item] = nil
+					end
+				end
+				if next(amounts) then
+					wanted[key] = amounts
+				end
+			end
+			if wanted[key] then
 				if not byMap[uiMapID] then
 					byMap[uiMapID] = {}
 					maps[#maps + 1] = uiMapID
 				end
 				table.insert(byMap[uiMapID], node)
 			end
+		end
+		if yield then
+			yield()
 		end
 	end
 	local zones = {}
@@ -912,20 +1041,22 @@ function Planner.ListZones(limit, yield)
 		if dense then
 			order, yards = Densest(order, yards, dense, ns.Order.Distance, yield)
 		end
-		local seconds = Planner.Seconds(yards, #order, dense and dense.respawnMinutes)
 		local travel = Travel(uiMapID, order)
 		if yield then
 			yield()
 		end
-		local found, walked, credited = {}, 0, 0
+		local found, walked, credited, gathering, useful = {}, 0, 0, 0, 0
 		for _, node in ipairs(order) do
-			local item = wanted[node.name]
-			local added = CreditItems(found, item, nodeYields[node.name] or 1, missing[item])
+			local duration = GatherSeconds(node)
+			gathering = gathering + duration
+			local added = CreditItems(found, wanted[LootKey(node)], missing, node.name)
 			if added > 0 then
 				walked = walked + 1
 				credited = credited + added
+				useful = useful + duration
 			end
 		end
+		local seconds = LapSeconds(yards, gathering, ns.DB.respawnMinutes)
 		local lacking = {}
 		for _, row in ipairs(rows) do
 			if missing[row.item] and (found[row.item] or 0) < missing[row.item] then
@@ -933,7 +1064,7 @@ function Planner.ListZones(limit, yield)
 			end
 		end
 		local passing = (walked < #order or #lacking == 0)
-				and yards * walked / #order / ns.WALK_YARDS_PER_SECOND + walked * ns.SECONDS_PER_NODE
+				and yards * walked / #order / ns.WALK_YARDS_PER_SECOND + useful
 			or seconds
 		zones[#zones + 1] = {
 			list = true,
@@ -942,6 +1073,7 @@ function Planner.ListZones(limit, yield)
 			name = Planner.ZoneName(uiMapID),
 			order = order,
 			count = #order,
+			yards = yards,
 			seconds = seconds,
 			travel = travel,
 			rate = Planner.Rate(credited, passing, travel),
@@ -1010,17 +1142,23 @@ end
 -- stands in. The map, not the spot on it, so walking about a zone does not plan every zone again.
 ---@param ranks table<string, number>
 ---@param skip boolean
+---@param includePools boolean?
 ---@return string
-function Planner.Key(ranks, skip)
+function Planner.Key(ranks, skip, includePools)
 	local parts = {}
 	for _, k in ipairs(ns.Kinds) do
 		local rank = ranks[k.kind]
-		if rank then
-			parts[#parts + 1] = ("%s=%d=%s"):format(k.kind, rank, ns.GatherMate.Fingerprint(k.kind))
+		if rank and (includePools or not k.farmOnly) then
+			local source = Source(k)
+			local fingerprint = source.Fingerprint and source.Fingerprint(k.kind) or ""
+			parts[#parts + 1] = ("%s=%d=%s"):format(k.kind, rank, fingerprint)
 		end
 	end
 	parts[#parts + 1] = tostring(skip)
 	parts[#parts + 1] = tostring(ns.DB.respawnMinutes)
+	if ranks.Skinning then
+		parts[#parts + 1] = tostring(ns.DB.skinningSeconds)
+	end
 	parts[#parts + 1] = tostring(ns.DB.denseLoops == true)
 	parts[#parts + 1] = tostring(ns.World.PlayerMap())
 	return table.concat(parts, ":")
@@ -1036,7 +1174,7 @@ local SUMMARY = { "uiMapID", "ranges", "travel", "rate", "types" }
 local function Professions(ranks)
 	local kinds = {}
 	for _, k in ipairs(ns.Kinds) do
-		if ranks[k.kind] then
+		if ranks[k.kind] and not k.farmOnly then
 			kinds[#kinds + 1] = k.kind
 		end
 	end

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Gathering Guide Forever
-## Notes: Plan a mining or herbalism skill-up tour: the best zones for your skill, a walking loop through every node, and farming lists, guided by Shortest Path Forever.
+## Notes: Find zones for Mining, Herbalism, Skinning and Fishing, and farm a list with tours guided by Shortest Path Forever.
 ## Author: cjber
 ## Version: @project-version@
 ## Category: Professions
@@ -23,12 +23,17 @@ Data\SmallNodes.lua
 Data\NodeSkills.lua
 Data\NodeYields.lua
 Data\NodeArt.lua
+Data\FishingLevels.lua
+Data\FishingPools.lua
 Data\Items.lua
+Data\SkinningSpawns.lua
+Data\SkinningYields.lua
 Data\Credits.lua
 Core\Core.lua
 Core\World.lua
 Core\GatherMate.lua
 Core\Skills.lua
+Core\Skinning.lua
 Core\MapHold.lua
 Core\Navigation.lua
 Journey\Order.lua
@@ -40,3 +45,4 @@ Journey\Tour.lua
 UI\Loop.lua
 UI\Tracker.lua
 UI\Panel.lua
+Core\API.lua

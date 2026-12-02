@@ -19,6 +19,7 @@ Settings.options = {
 }
 
 Settings.respawnChoices = { 5, 10, 15, 20, 30 }
+Settings.skinningChoices = { 15, 30, 45, 60 }
 
 -- The pictures herb and ore nodes can wear on the loop and on GatherMate2's pins (GatherMate.Icon).
 ---@type {style: GGIconStyle, label: string}[]

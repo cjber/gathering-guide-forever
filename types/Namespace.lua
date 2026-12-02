@@ -14,6 +14,7 @@
 ---@field world number?
 ---@field line number?
 ---@field required number?
+---@field skins number? creatures in a skinning cluster
 
 ---@alias GGWalkCosts table<number, table<number, number|false>> walking yards between two positions, lower first
 
@@ -25,7 +26,7 @@
 ---@class GGDenseLoop
 ---@field order GGNode[] the full loop before selecting a run
 ---@field ranks table<string, number>? skill ranks, or nil for a shopping list
----@field wanted table<string, string>? item by node name
+---@field wanted table<string, string|table<string, number>>? item name or fishing yields by node name
 ---@field missing table<string, number>? items still needed
 ---@field respawnMinutes number
 
@@ -33,6 +34,7 @@
 ---@field [string] any
 ---@field respawnMinutes number
 ---@field denseLoops boolean
+---@field skinningSeconds number
 
 ---@class GGWalk a walking order being worked out
 ---@field signature string
@@ -72,4 +74,19 @@
 ---@field ItemIDs table<string, number>
 ---@field NodeSkills table<string, number[]>
 ---@field NodeYields table<string, number> expected farm-list items per node
+---@field FishingLevels table<number, table<number, number>>
+---@field FishingPools table<number, {name: string, catches: number, fish: table<string, number>}>
+---@field FishItemIDs table<string, number>
+---@field SkinningSpawns table<number, number[][]>
+---@field SkinningYields table<number, table<string, number>>
+---@field SkinningItemSkills table<string, number>
 ---@field SmallNodes table<number, GGSmallNode> by GatherMate2 node ID
+
+---@class GGPanelGoal
+---@field kind string
+---@field target integer
+
+---@class GGHandoffAPI
+---@field version integer
+---@field Farm fun(items: table<string, integer>): integer|false, string[]|string
+---@field Rank fun(profession: string, targetSkill: integer): boolean, string?

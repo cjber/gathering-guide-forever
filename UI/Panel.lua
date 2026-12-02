@@ -63,7 +63,7 @@ local pickedZone
 -- Whether the player can see the page, as the tab module last reported it.
 local onScreen = false
 -- Whether the player asked for every zone on the overview.
-local expanded = false
+local expanded, fishingExpanded = false, false
 
 -- What a view with no result yet says: that it is planning, or that the plan failed.
 ---@param failed boolean?
@@ -233,7 +233,7 @@ local function ListCard(listRows, refresh)
 		type = "card",
 		icon = ns.KIND_ATLAS["Herb Gathering"],
 		title = L["Farm for a list"],
-		lines = { L["Search for an herb or ore to add it."] },
+		lines = { L["Search for an item to add it."] },
 		onClick = Open({ name = "list" }, refresh),
 	}
 	local first = listRows[1]
@@ -261,7 +261,7 @@ end
 ---@param ranks table<string, number>
 ---@param reason string
 local function NoZones(out, ranks, reason)
-	if next(ranks) and #ns.Planner.Zones(ranks) == 0 then
+	if (ranks.Mining or ranks["Herb Gathering"]) and #ns.Planner.Zones(ranks) == 0 then
 		out[#out + 1] = {
 			type = "text",
 			text = L["GatherMate2 has no nodes for your skills yet. With GatherMate2_Data installed, type /gathermate."],
@@ -290,12 +290,24 @@ local function SearchResults(out, ranks, refresh)
 	end
 end
 
+---@param uiMapID number
+---@param ranks table<string, number>
+---@param skip boolean
+---@param refresh fun()
+local function PlannedZone(uiMapID, ranks, skip, refresh)
+	local key = ("zone:%d:%s"):format(uiMapID, ns.Planner.Key(ranks, skip))
+	return ns.Planner.Result(key, function(yield)
+		return ns.Planner.Zone(uiMapID, ranks, skip, yield) or false
+	end, refresh)
+end
+
 -- The best zones section: the top few, and the rest behind a row that asks for them. The trips to those are only
 -- estimated once asked for.
 ---@param out table[]
 ---@param ranks table<string, number>
 ---@param refresh fun()
-local function BestZones(out, ranks, refresh)
+---@param goal GGSkill?
+local function BestZones(out, ranks, refresh, goal)
 	local header = { type = "header", key = "best", title = L["Best zones for you"] }
 	out[#out + 1] = header
 	local skip = ns.DB.skipNoSkillUp
@@ -306,7 +318,7 @@ local function BestZones(out, ranks, refresh)
 	end
 	header.count = tostring(ranking.total)
 	if ranking.total == 0 then
-		NoZones(out, ranks, L["No zone in your GatherMate2 data can raise your skill."])
+		NoZones(out, ranks, L["No zone can raise your skill."])
 		return
 	end
 	local zones, pending = ranking.zones, nil
@@ -320,13 +332,22 @@ local function BestZones(out, ranks, refresh)
 	end
 	local learned = ns.Skills.Learned()
 	for _, zone in ipairs(zones) do
+		local rate = string.format(L["%.1f skill-ups per 10 min"], zone.rate)
+		if goal and goal.rank < goal.max then
+			-- Saved ranking cards do not carry their node loop.
+			local plan = zone.order and zone or PlannedZone(zone.uiMapID, ranks, skip, refresh)
+			local seconds = plan and ns.Planner.TimeToSkill(plan, goal.kind, goal.rank, goal.max)
+			if seconds then
+				rate = string.format(L["%s to %d in about %d min"], goal.label, goal.max, ns.Planner.Minutes(seconds))
+			end
+		end
 		out[#out + 1] = {
 			type = "card",
 			icon = ZoneIcon(zone.types, ranks),
 			title = zone.name,
 			right = Ranges(zone, learned),
 			lines = {
-				string.format(L["%.1f skill-ups per 10 min"], zone.rate),
+				rate,
 				NodeNames(zone.types, ranks),
 			},
 			corner = MinutesText(zone.travel),
@@ -350,16 +371,71 @@ local function BestZones(out, ranks, refresh)
 	end
 end
 
+local function FishingZones(out, rank, refresh, query)
+	local all = fishingExpanded or query ~= nil
+	local key = ("fishing:%d:%s:%s:%s"):format(rank, tostring(ns.World.PlayerMap()), tostring(all), query or "")
+	local result, failed = ns.Planner.Result(key, function(yield)
+		local zones, total = ns.Planner.FishingZones(rank, not all and ns.TOP_ZONES or nil, yield, query)
+		return { zones = zones, total = total }
+	end, refresh)
+	local _, maximum = ns.Skills.Rank(356)
+	local rate = ns.Skills.FishingGain(rank, maximum) * 600 / ns.Skills.SECONDS_PER_CAST
+	out[#out + 1] = {
+		type = "header",
+		key = "fishing",
+		title = L["Fishing zones"],
+		trailing = rate > 0 and L["%.1f skill-ups per 10 min"]:format(rate) or nil,
+	}
+	if not result then
+		out[#out + 1] = { type = "text", text = PlanText(failed, L["Finding fishing zones..."]) }
+		return
+	end
+	if result.total == 0 then
+		out[#out + 1] = { type = "text", text = L["No fishable zone found."] }
+	end
+	for _, zone in ipairs(result.zones) do
+		local levels = zone.base and L["Base fishing level %d"]:format(zone.base)
+		if zone.lowest ~= zone.highest or not zone.base then
+			local range = L["Local levels %s"]:format(Range(zone))
+			levels = levels and levels .. " · " .. range or range
+		end
+		out[#out + 1] = {
+			type = "card",
+			icon = ns.KIND_ATLAS.Fishing,
+			title = zone.name,
+			lines = {
+				L["%d%% catch chance at level %d"]:format(math.floor(zone.catch * 100 + 0.5), zone.level),
+				levels,
+			},
+			corner = zone.travel == 0 and L["Here"] or MinutesText(zone.travel),
+		}
+	end
+	local more = result.total - ns.TOP_ZONES
+	if not query and more > 0 then
+		out[#out + 1] = {
+			type = "more",
+			text = fishingExpanded and L["Show fewer zones"] or L["%d more: click to show"]:format(more),
+			sign = fishingExpanded and "-" or "+",
+			onClick = function()
+				fishingExpanded = not fishingExpanded
+				refresh()
+			end,
+		}
+	end
+end
+
 ---@param refresh fun()
 ---@return table[]
 function Panel.OverviewSpecs(refresh)
+	local requested = view.goal
+	local label = requested and ns.KindByName[requested.kind].label
+	local sub = requested and L["%s goal: %d"]:format(label, requested.target) or SkillLine(true)
 	local out = {
-		{ type = "heading", icon = ns.KIND_ATLAS["Mining"], title = L["Gathering Guide"], sub = SkillLine(true) },
+		{ type = "heading", icon = ns.KIND_ATLAS["Mining"], title = L["Gathering Guide"], sub = sub },
 	}
-	if not ns.GatherMate.Available() then
-		out[#out + 1] =
-			{ type = "text", text = L["GatherMate2 supplies the node locations. Install it to plan a tour."] }
-		return out
+	local gatherMate = ns.GatherMate.Available()
+	if not gatherMate then
+		out[#out + 1] = { type = "text", text = L["Install GatherMate2 for herbs, ore and fishing pools."] }
 	end
 	if not ns.Navigation.Available() then
 		out[#out + 1] = {
@@ -369,9 +445,29 @@ function Panel.OverviewSpecs(refresh)
 		}
 	end
 	local ranks = ns.Skills.Ranks()
-	local learned = next(ranks) ~= nil
-	if learned and view.query and view.query ~= "" then
-		SearchResults(out, ranks, refresh)
+	local goal
+	if requested then
+		local kind, target = requested.kind, requested.target
+		local rank = ranks[kind]
+		ranks = rank and { [kind] = rank } or {}
+		if rank then
+			goal = { kind = kind, label = label, rank = rank, max = target }
+		end
+	end
+	local fishing = ranks.Fishing
+	ranks.Fishing = nil
+	local gathering = next(ranks) ~= nil
+	local canTour = ranks.Skinning or gatherMate
+	if view.query and view.query ~= "" and (fishing or gathering and canTour) then
+		if gathering and canTour then
+			SearchResults(out, ranks, refresh)
+		end
+		if fishing then
+			FishingZones(out, fishing, refresh, view.query:lower())
+		end
+		return out
+	end
+	if not canTour and not fishing then
 		return out
 	end
 	local last, listRows = ns.Char.last, ns.Planner.ListRows()
@@ -384,12 +480,15 @@ function Panel.OverviewSpecs(refresh)
 			out[#out + 1] = ListCard(listRows, refresh)
 		end
 	end
-	if learned then
-		BestZones(out, ranks, refresh)
-	else
+	if gathering and canTour then
+		BestZones(out, ranks, refresh, goal)
+	end
+	if fishing then
+		FishingZones(out, fishing, refresh)
+	elseif not gathering then
 		out[#out + 1] = {
 			type = "text",
-			text = L["Learn Mining or Herbalism to see the best zones for your skill."],
+			text = L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."],
 			ends = true,
 		}
 	end
@@ -439,7 +538,7 @@ end
 local function GoalLines(zone, skills)
 	local goals, lines = ns.Planner.Goals(zone, skills), {}
 	local first, second = goals[1], goals[2]
-	if second and first.skill.max == second.skill.max then
+	if #goals == 2 and second and first.skill.max == second.skill.max then
 		local minutes = ns.Planner.Minutes(math.max(first.seconds, second.seconds))
 		lines[1] = string.format(L["Both skills to %d in about %d min"], first.skill.max, minutes)
 	else
@@ -462,9 +561,14 @@ end
 local function RatedAt(ranks)
 	local values = {}
 	for _, k in ipairs(ns.Kinds) do
-		values[#values + 1] = ranks[k.kind]
+		local rank = ranks[k.kind]
+		if rank and not k.farmOnly and rank ~= values[1] and rank ~= values[2] then
+			values[#values + 1] = rank
+		end
 	end
-	if values[2] and values[2] ~= values[1] then
+	if values[3] then
+		return string.format(L["per 10 min at %d, %d and %d"], values[1], values[2], values[3])
+	elseif values[2] then
 		return string.format(L["per 10 min at %d and %d"], values[1], values[2])
 	end
 	return string.format(L["per 10 min at %d"], values[1])
@@ -484,10 +588,7 @@ function Panel.ZoneSpecs(refresh)
 	local ranks, uiMapID = ns.Skills.Ranks(), view.uiMapID
 	TurnMap(uiMapID)
 	local skip = ns.DB.skipNoSkillUp
-	local key = ("zone:%d:%s"):format(uiMapID, ns.Planner.Key(ranks, skip))
-	local zone, zoneFailed = ns.Planner.Result(key, function(yield)
-		return ns.Planner.Zone(uiMapID, ranks, skip, yield) or false
-	end, refresh)
+	local zone, zoneFailed = PlannedZone(uiMapID, ranks, skip, refresh)
 	local types = zone and zone.types or ns.Planner.NodeTable(ns.Planner.Nodes(uiMapID, ranks))
 	if zone then
 		pickedZone = zone
@@ -661,7 +762,7 @@ function Panel.ListSpecs(refresh)
 	local missing = {}
 	for _, row in ipairs(listRows) do
 		local def = items[row.item]
-		local required = LowestSkill(def.nodes)
+		local required = def.required or LowestSkill(def.nodes)
 		local locked = (ranks[def.kind] or 0) < required
 		if row.have < row.need then
 			missing[#missing + 1] = row.item .. (row.need - row.have)
@@ -707,14 +808,14 @@ function Panel.ListSpecs(refresh)
 		}
 	end
 	if #listRows == 0 then
-		out[#out + 1] = { type = "text", text = L["Search for an herb or ore to add it."] }
+		out[#out + 1] = { type = "text", text = L["Search for an item to add it."] }
 		return out
 	end
 	if #missing == 0 then
 		out[#out + 1] = { type = "text", text = L["You have everything on your list."] }
 		return out
 	end
-	local key = ("list:%s:%s"):format(ns.Planner.Key(ranks, ns.DB.skipNoSkillUp), table.concat(missing, ","))
+	local key = ("list:%s:%s"):format(ns.Planner.Key(ranks, ns.DB.skipNoSkillUp, true), table.concat(missing, ","))
 	local zones, failed = ns.Planner.Result(key, function(yield)
 		return ns.Planner.ListZones(ns.TOP_ZONES + 1, yield)
 	end, refresh)
@@ -723,7 +824,20 @@ function Panel.ListSpecs(refresh)
 		return out
 	end
 	if #zones == 0 then
-		NoZones(out, ranks, L["No zone in your GatherMate2 data has anything on your list that your skill can gather."])
+		local fish
+		for _, row in ipairs(listRows) do
+			if items[row.item].kind == "Fishing" and row.have < row.need then
+				fish = true
+				break
+			end
+		end
+		local reason = L["No zone has anything on your list that you can gather at your skill."]
+		if fish then
+			out[#out + 1] = { type = "text", text = reason }
+			out[#out + 1] = { type = "text", text = L["Fish a pool to record it in GatherMate2."] }
+		else
+			NoZones(out, ranks, reason)
+		end
 		return out
 	end
 	local picked = zones[1]
@@ -1324,7 +1438,9 @@ end
 local function PlaceSearch(searchRow)
 	local box, page = assert(search), assert(panel)
 	local home = view.name == "overview"
-	local zones = home and ns.GatherMate.Available() and next(ns.Skills.Ranks()) ~= nil
+	local ranks = ns.Skills.Ranks()
+	local zones = home
+		and (ranks.Fishing ~= nil or ranks.Skinning ~= nil or ns.GatherMate.Available() and next(ranks) ~= nil)
 	local typing = box:HasFocus()
 	box:SetShown(zones or searchRow ~= nil)
 	box.Instructions:SetText(home and L["Search zones"] or L["Add an item"])
@@ -1461,6 +1577,17 @@ function Panel.OpenSettings(owner)
 				Panel.Refresh()
 			end, minutes)
 		end
+		local skinning = root:CreateButton(L["Time to kill and skin one creature"])
+		-- menu-scroll-ok: four fixed times
+		for _, seconds in ipairs(ns.SettingsModule.skinningChoices) do
+			skinning:CreateRadio(L["%d seconds"]:format(seconds), function(value)
+				return ns.DB.skinningSeconds == value
+			end, function(value)
+				ns.DB.skinningSeconds = value
+				ns.Tour.OnSettingChanged("skinningSeconds")
+				Panel.Refresh()
+			end, seconds)
+		end
 		local icons = root:CreateButton(L["Node icons"])
 		Tip(icons, ICONS_TIP)
 		-- menu-scroll-ok: three fixed styles
@@ -1564,6 +1691,12 @@ local function Build()
 		icon:SetPoint("CENTER", 0, 0)
 	end
 	ns.Tour.Listen(Panel.Refresh)
+end
+
+---@param name "overview"|"list"
+---@param goal GGPanelGoal?
+function Panel.SetView(name, goal)
+	Open({ name = name, goal = goal }, Panel.Refresh)()
 end
 
 -- Opens the world map on the Gathering page. ForeverCore opens the map through the client's secure boundary, which is
