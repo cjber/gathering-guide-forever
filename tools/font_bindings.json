@@ -497,7 +497,7 @@
     },
     {
       "source": "Journey/Tour.lua",
-      "sha256": "aeeb2edc9d68243990d431ac9d127210d90fcd17cb717b8bf886e6654744de0a",
+      "sha256": "9605ce11c97b3f4303f6bba566236dca67c7141f5d0ae45c2a27917ccd20a5d6",
       "review": "Tour.Reason feeds the GameFontDisableSmall footerText on a failed tour start (UI/Panel.lua) and the status objective line Tracker.Blocks adds while a tour is not running, in ObjectiveTrackerLineFont. Neither caller changes the font after setting the text. Tour.Describe goes only to the report text.",
       "bindings": [
         {

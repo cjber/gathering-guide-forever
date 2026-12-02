@@ -365,7 +365,14 @@ do
 	local list = ns.Planner.ListZones(4, function()
 		steps[#steps + 1] = "yield"
 	end)
-	assert(table.concat(steps, " ") == "estimate yield estimate yield", "a chance to end the frame after each estimate")
+	while steps[1] == "yield" do
+		table.remove(steps, 1)
+	end
+	local trace = table.concat(steps, " ")
+	assert(
+		trace == "estimate yield estimate yield",
+		"after the zone scan, a chance to end the frame after each estimate"
+	)
 	ns.Navigation.Estimate = estimate
 	assert(list[1].uiMapID == 1426, "12 missing: the near zone finishes first")
 	local whole = 26215 * 12 / 183 / 7 + 12 * 5 + 217

@@ -668,16 +668,20 @@ function Planner.Walked(order, selection)
 						end
 					end
 					local selected, length = Densest(walked, yards, selection, distance, yield)
-					return { order = selected, seconds = Planner.Seconds(length, selected, selection.respawnMinutes) }
+					return {
+						order = selected,
+						yards = length,
+						seconds = Planner.Seconds(length, selected, selection.respawnMinutes),
+					}
 				end, function(result)
-					run.order, run.seconds = result.order, result.seconds
+					run.order, run.yards, run.seconds = result.order, result.yards, result.seconds
 				end, function()
 					if walkingRuns[selection] == run then
 						walkingRuns[selection] = nil
 					end
 				end)
 			end
-			return run.order, run.seconds
+			return run.order, run.seconds, run.yards
 		end
 	end
 	local signature = Signature(order)
@@ -1026,6 +1030,9 @@ function Planner.ListZones(limit, yield)
 				table.insert(byMap[uiMapID], node)
 			end
 		end
+		if yield then
+			yield()
+		end
 	end
 	local zones = {}
 	for _, uiMapID in ipairs(maps) do
@@ -1066,6 +1073,7 @@ function Planner.ListZones(limit, yield)
 			name = Planner.ZoneName(uiMapID),
 			order = order,
 			count = #order,
+			yards = yards,
 			seconds = seconds,
 			travel = travel,
 			rate = Planner.Rate(credited, passing, travel),

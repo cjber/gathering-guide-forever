@@ -134,7 +134,7 @@ local function Reorder(reached)
 	if tour.walked then
 		return false
 	end
-	local walked, seconds = ns.Planner.Walked(tour.order, tour.dense)
+	local walked, seconds, yards = ns.Planner.Walked(tour.order, tour.dense)
 	if not walked then
 		return false
 	end
@@ -154,7 +154,7 @@ local function Reorder(reached)
 	end
 	tour.order, tour.pos, tour.walked, tour.batch = order, 1, true, nil
 	if seconds then
-		tour.seconds = seconds
+		tour.seconds, tour.yards = seconds, yards
 		tour.kind = FirstKind(order)
 		ns.Session.Track({ order = order, list = tour.list })
 	end
@@ -211,7 +211,7 @@ function Tour.Start(plan)
 	if #plan.order == 0 then
 		return false, "empty"
 	end
-	local walked, seconds = ns.Planner.Walked(plan.order, plan.dense)
+	local walked, seconds, yards = ns.Planner.Walked(plan.order, plan.dense)
 	local order = walked or plan.order
 	local player = ns.World.Player()
 	if player then
@@ -227,6 +227,7 @@ function Tour.Start(plan)
 		list = plan.list == true,
 		uiMapID = plan.uiMapID,
 		seconds = seconds or plan.seconds,
+		yards = yards or plan.yards,
 		dense = plan.dense,
 		order = order,
 		pos = 1,
@@ -311,6 +312,10 @@ function Tour.OnSettingChanged(key)
 		if Submit() then
 			Notify()
 		end
+	elseif state and state.yards and (key == "respawnMinutes" or key == "skinningSeconds") then
+		-- The lap keeps its stops; only its time changes.
+		state.seconds = ns.Planner.Seconds(state.yards, state.order)
+		Notify()
 	elseif
 		key == "loopOnMap"
 		or key == "showTracker"

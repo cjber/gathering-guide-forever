@@ -153,14 +153,39 @@ def map_position(zone: Zone, north: float, west: float) -> tuple[float, float]:
     return x, y
 
 
-def skinning_band(max_level: int) -> int:
-    """The skinning requirement of a creature at its maximum level: 1 to 10 need 1, 11 to 20 need
+def skinning_band(level: int) -> int:
+    """The skinning requirement of a creature at a level: 1 to 10 need 1, 11 to 20 need
     (level - 10) * 10, and 21 and up need level * 5."""
-    if max_level <= 10:
+    if level <= 10:
         return 1
-    if max_level <= 20:
-        return (max_level - 10) * 10
-    return max_level * 5
+    if level <= 20:
+        return (level - 10) * 10
+    return level * 5
+
+
+def band_parts(
+    entries: tuple[tuple[int, float], ...], creatures: dict[int, Creature]
+) -> list[tuple[tuple[tuple[int, float], ...], int, int]]:
+    """A spawn point split by the skill its creature needs. A creature takes a level from its range at random
+    (CMaNGOS mangos-classic 0b07a92, Creature::SelectLevel, urand(minlevel, maxlevel)), so each level holds an
+    even share of its entry's chance. Each part is (entries with their chance, lowest level, highest level)."""
+    bands: dict[int, dict[int, float]] = defaultdict(lambda: defaultdict(float))
+    levels: dict[int, list[int]] = defaultdict(list)
+    for entry, chance in entries:
+        creature = creatures[entry]
+        share = chance / (creature.max_level - creature.min_level + 1)
+        for level in range(creature.min_level, creature.max_level + 1):
+            band = skinning_band(level)
+            bands[band][entry] += share
+            levels[band].append(level)
+    return [
+        (
+            tuple((entry, round(chance, 6)) for entry, chance in sorted(bands[band].items())),
+            min(levels[band]),
+            max(levels[band]),
+        )
+        for band in sorted(bands)
+    ]
 
 
 def skinning_spawns(dump: Path, assignments: dict[int, list[Zone]]) -> tuple[list[Spawn], int]:
@@ -193,16 +218,9 @@ def skinning_spawns(dump: Path, assignments: dict[int, list[Zone]]) -> tuple[lis
         if zone is None:
             unmapped += 1
             continue
-        levels = [creatures[candidate] for candidate, _ in entries]
-        spawns.append(
-            Spawn(
-                zone.ui_map,
-                entries,
-                north,
-                west,
-                min(level.min_level for level in levels),
-                max(level.max_level for level in levels),
-            )
+        spawns.extend(
+            Spawn(zone.ui_map, part_entries, north, west, low, high)
+            for part_entries, low, high in band_parts(entries, creatures)
         )
     return spawns, unmapped
 
@@ -364,6 +382,12 @@ def self_check() -> None:
     entries = cluster_spawns([make(0, 0, 7), make(10, 0, 7), make(20, 0, 3)], {1429: zone}, 40)
     expect(len(entries), 1, "one cluster holds several entries")
     expect(entries[0][1].creatures, ((3, 1.0), (7, 2.0)), "creature entries are sorted with their counts")
+    crossing = band_parts(((5, 1.0),), {5: Creature(9, 12)})
+    expect(
+        crossing,
+        [(((5, 0.5),), 9, 10), (((5, 0.25),), 11, 11), (((5, 0.25),), 12, 12)],
+        "a level range across skinning bands splits by its even level chances",
+    )
     random = Spawn(1429, ((3, 0.5),), 0, 0, 1, 2)
     mixed = cluster_spawns([make(0, 0, 3), random], {1429: zone}, 40)[0][1]
     expect((mixed.count, mixed.creatures), (1.5, ((3, 1.5),)), "a random spawn counts by its chance")
@@ -378,7 +402,8 @@ def main() -> None:
     source, zone_count, cluster_count, spawn_count, unmapped = build(args.dump)
     elapsed = time.perf_counter() - started
     summary = (
-        f"{zone_count} zones, {cluster_count} clusters, {spawn_count} spawns, {unmapped} unmapped in {elapsed:.2f}s"
+        f"{zone_count} zones, {cluster_count} clusters, {spawn_count} spawn band parts, {unmapped} unmapped"
+        f" in {elapsed:.2f}s"
     )
     if args.check:
         self_check()

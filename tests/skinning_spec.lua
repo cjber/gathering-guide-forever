@@ -79,6 +79,17 @@ assert(
 	"each entry counts its own creatures"
 )
 assert(farm.order[1].skins == 9 and farm.seconds == 540, "nine creatures take nine kill times")
+local scanned, nodes = {}, ns.Skinning.Nodes
+ns.Skinning.Nodes = function(uiMapID)
+	scanned[#scanned + 1] = uiMapID
+	return nodes(uiMapID)
+end
+local atFirstYield
+ns.Planner.ListZones(1, function()
+	atFirstYield = atFirstYield or #scanned
+end)
+ns.Skinning.Nodes = nodes
+assert(#scanned == 2 and atFirstYield == 1, "the farm list yields after each zone it scans")
 
 -- Use the real tour and adapter, with a recording Shortest Path API.
 local stops
@@ -107,6 +118,9 @@ GetServerTime = function()
 end
 H.Load(ns, "Core/MapHold.lua", "Core/Navigation.lua", "Journey/Tour.lua")
 assert(ns.Tour.Start(zone))
+assert(ns.Tour.Progress().seconds == 380, "the tour starts with the plan's lap")
+ns.Tour.OnSettingChanged("skinningSeconds")
+assert(ns.Tour.Progress().seconds == 740, "a new kill time retimes the running lap")
 assert(#stops == 2 and not ns.Tour.Progress().list, "send the cluster loop as a skill-up tour")
 for i, stop in ipairs(stops) do
 	assert(stop.map == 1 and stop.x == zone.order[i].x and stop.y == 0.5, "walk to each cluster centre")
