@@ -54,6 +54,8 @@ The estimated lap time has an assumed respawn floor of ten minutes by default. Y
 
 Open the world map and pick the Gathering tab, or type `/gathering` or `/ggf`.
 
+Other addons can open the farm list or zone ranking directly.
+
 For a bug report, paste `/ggf report`.
 
 <!-- forever-family:start -->

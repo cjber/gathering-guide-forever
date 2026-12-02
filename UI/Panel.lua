@@ -290,12 +290,24 @@ local function SearchResults(out, ranks, refresh)
 	end
 end
 
+---@param uiMapID number
+---@param ranks table<string, number>
+---@param skip boolean
+---@param refresh fun()
+local function PlannedZone(uiMapID, ranks, skip, refresh)
+	local key = ("zone:%d:%s"):format(uiMapID, ns.Planner.Key(ranks, skip))
+	return ns.Planner.Result(key, function(yield)
+		return ns.Planner.Zone(uiMapID, ranks, skip, yield) or false
+	end, refresh)
+end
+
 -- The best zones section: the top few, and the rest behind a row that asks for them. The trips to those are only
 -- estimated once asked for.
 ---@param out table[]
 ---@param ranks table<string, number>
 ---@param refresh fun()
-local function BestZones(out, ranks, refresh)
+---@param goal GGSkill?
+local function BestZones(out, ranks, refresh, goal)
 	local header = { type = "header", key = "best", title = L["Best zones for you"] }
 	out[#out + 1] = header
 	local skip = ns.DB.skipNoSkillUp
@@ -320,13 +332,22 @@ local function BestZones(out, ranks, refresh)
 	end
 	local learned = ns.Skills.Learned()
 	for _, zone in ipairs(zones) do
+		local rate = string.format(L["%.1f skill-ups per 10 min"], zone.rate)
+		if goal and goal.rank < goal.max then
+			-- Saved ranking cards do not carry their node loop.
+			local plan = zone.order and zone or PlannedZone(zone.uiMapID, ranks, skip, refresh)
+			local seconds = plan and ns.Planner.TimeToSkill(plan, goal.kind, goal.rank, goal.max)
+			if seconds then
+				rate = string.format(L["%s to %d in about %d min"], goal.label, goal.max, ns.Planner.Minutes(seconds))
+			end
+		end
 		out[#out + 1] = {
 			type = "card",
 			icon = ZoneIcon(zone.types, ranks),
 			title = zone.name,
 			right = Ranges(zone, learned),
 			lines = {
-				string.format(L["%.1f skill-ups per 10 min"], zone.rate),
+				rate,
 				NodeNames(zone.types, ranks),
 			},
 			corner = MinutesText(zone.travel),
@@ -353,8 +374,11 @@ end
 ---@param refresh fun()
 ---@return table[]
 function Panel.OverviewSpecs(refresh)
+	local requested = view.goal
+	local label = requested and ns.KindByName[requested.kind].label
+	local sub = requested and L["%s goal: %d"]:format(label, requested.target) or SkillLine(true)
 	local out = {
-		{ type = "heading", icon = ns.KIND_ATLAS["Mining"], title = L["Gathering Guide"], sub = SkillLine(true) },
+		{ type = "heading", icon = ns.KIND_ATLAS["Mining"], title = L["Gathering Guide"], sub = sub },
 	}
 	if not ns.GatherMate.Available() then
 		out[#out + 1] =
@@ -369,6 +393,15 @@ function Panel.OverviewSpecs(refresh)
 		}
 	end
 	local ranks = ns.Skills.Ranks()
+	local goal
+	if requested then
+		local kind, target = requested.kind, requested.target
+		local rank = ranks[kind]
+		ranks = rank and { [kind] = rank } or {}
+		if rank then
+			goal = { kind = kind, label = label, rank = rank, max = target }
+		end
+	end
 	local learned = next(ranks) ~= nil
 	if learned and view.query and view.query ~= "" then
 		SearchResults(out, ranks, refresh)
@@ -385,7 +418,7 @@ function Panel.OverviewSpecs(refresh)
 		end
 	end
 	if learned then
-		BestZones(out, ranks, refresh)
+		BestZones(out, ranks, refresh, goal)
 	else
 		out[#out + 1] = {
 			type = "text",
@@ -484,10 +517,7 @@ function Panel.ZoneSpecs(refresh)
 	local ranks, uiMapID = ns.Skills.Ranks(), view.uiMapID
 	TurnMap(uiMapID)
 	local skip = ns.DB.skipNoSkillUp
-	local key = ("zone:%d:%s"):format(uiMapID, ns.Planner.Key(ranks, skip))
-	local zone, zoneFailed = ns.Planner.Result(key, function(yield)
-		return ns.Planner.Zone(uiMapID, ranks, skip, yield) or false
-	end, refresh)
+	local zone, zoneFailed = PlannedZone(uiMapID, ranks, skip, refresh)
 	local types = zone and zone.types or ns.Planner.NodeTable(ns.Planner.Nodes(uiMapID, ranks))
 	if zone then
 		pickedZone = zone
@@ -1564,6 +1594,12 @@ local function Build()
 		icon:SetPoint("CENTER", 0, 0)
 	end
 	ns.Tour.Listen(Panel.Refresh)
+end
+
+---@param name "overview"|"list"
+---@param goal GGPanelGoal?
+function Panel.SetView(name, goal)
+	Open({ name = name, goal = goal }, Panel.Refresh)()
 end
 
 -- Opens the world map on the Gathering page. ForeverCore opens the map through the client's secure boundary, which is

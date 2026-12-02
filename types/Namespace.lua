@@ -73,3 +73,12 @@
 ---@field NodeSkills table<string, number[]>
 ---@field NodeYields table<string, number> expected farm-list items per node
 ---@field SmallNodes table<number, GGSmallNode> by GatherMate2 node ID
+
+---@class GGPanelGoal
+---@field kind string
+---@field target integer
+
+---@class GGHandoffAPI
+---@field version integer
+---@field Farm fun(items: table<string, integer>): integer|false, string[]|string
+---@field Rank fun(profession: string, targetSkill: integer): boolean, string?

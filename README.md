@@ -133,6 +133,22 @@ Thanks to everyone who reports a bug or asks for a feature.
 
 <!-- forever-credits:end -->
 
+## For addon authors
+
+From a click handler, check for `GatheringGuideForever and GatheringGuideForever.API`. The API's integer
+`version` is `1`.
+
+- `API.Farm(items)` takes a table of English item names to positive whole counts, such as
+  `{ ["Copper Ore"] = 20 }`. It opens the character's farm list, adds known items and raises existing
+  counts when needed. It returns the number of entries added or raised and an alphabetically sorted
+  list of unknown names.
+- `API.Rank(profession, targetSkill)` takes `"Mining"` or `"Herbalism"` and a whole skill goal from 1 to 300.
+  It opens that profession's zone ranking at the player's current skill and shows the goal and available
+  time estimates. It returns `true` on success.
+
+Both calls return `false, "combat"` during combat or `false, "not-ready"` before character data is ready.
+Invalid arguments return `false` and the argument name (`"items"`, `"profession"` or `"targetSkill"`).
+
 ## Development
 
 ```sh

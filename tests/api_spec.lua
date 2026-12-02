@@ -1,0 +1,82 @@
+local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)[/\\]") or "."
+local H = dofile(here .. "/harness.lua")
+local ns = H.Namespace()
+ns.OnLoaded = function() end
+local combat, selected = false, 0
+InCombatLockdown = function()
+	return combat
+end
+SlashCmdList = {}
+WorldMapFrame = {
+	IsShown = function()
+		return true
+	end,
+}
+C_Timer = {
+	After = function(_, callback)
+		callback()
+	end,
+}
+ForeverCore = {
+	QuestLogTabs = {
+		Select = function(key)
+			assert(key == "gathering")
+			selected = selected + 1
+		end,
+	},
+}
+local changes = 0
+ns.Session = {
+	ListChanged = function()
+		changes = changes + 1
+	end,
+}
+H.Load(ns, "Locales/enUS.lua", "Data/Items.lua", "Core/Skills.lua", "Core/Planner.lua", "UI/Panel.lua")
+assert(H.Read("GatheringGuideForever.toc"):find("UI\\Panel.lua\nCore\\API.lua\n", 1, true), "load API after panel")
+H.Load(ns, "Core/API.lua")
+local api = _G["GatheringGuideForever"].API
+assert(api.version == 1)
+
+ns.Char.list = { { item = "Copper Ore", need = 8 }, { item = "Tin Ore", need = 12 } }
+local added, unknown = api.Farm({ ["Copper Ore"] = 10, ["Tin Ore"] = 2, ["Silver Ore"] = 3, ["Linen Cloth"] = 4 })
+assert(added == 2 and #unknown == 1 and unknown[1] == "Linen Cloth")
+assert(#ns.Char.list == 3 and changes == 2)
+assert(ns.Planner.Listed("Copper Ore").need == 10)
+assert(ns.Planner.Listed("Tin Ore").need == 12)
+assert(ns.Planner.Listed("Silver Ore").need == 3)
+local _, farm = ns.Panel.State()
+assert(farm.name == "list" and selected == 1)
+
+local function Refused(expected, fn, ...)
+	local _, before = ns.Panel.State()
+	local openings, writes = selected, changes
+	local ok, reason = fn(...)
+	local _, after = ns.Panel.State()
+	assert(ok == false and reason == expected)
+	assert(before == after and selected == openings and changes == writes)
+end
+
+Refused("items", api.Farm, { ["Copper Ore"] = 20, ["Tin Ore"] = 0 })
+Refused("profession", api.Rank, "Herb Gathering", 150)
+for _, target in ipairs({ false, "150", 0, 1.5, 301, math.huge, 0 / 0 }) do
+	Refused("targetSkill", api.Rank, "Mining", target)
+end
+assert(api.Rank("Mining", 150))
+local _, mining = ns.Panel.State()
+assert(mining.name == "overview" and mining.goal.kind == "Mining" and mining.goal.target == 150)
+assert(api.Rank("Herbalism", 200))
+local _, herbs = ns.Panel.State()
+assert(herbs.name == "overview" and herbs.goal.kind == "Herb Gathering" and herbs.goal.target == 200)
+assert(selected == 3)
+
+combat = true
+Refused("combat", api.Farm, { ["Copper Ore"] = 18, ["Gold Ore"] = 2 })
+Refused("combat", api.Rank, "Mining", 225)
+assert(ns.Planner.Listed("Copper Ore").need == 10 and #ns.Char.list == 3)
+
+combat = false
+local char = ns.Char
+ns.Char = nil
+Refused("not-ready", api.Farm, { ["Copper Ore"] = 18 })
+Refused("not-ready", api.Rank, "Mining", 225)
+ns.Char = char

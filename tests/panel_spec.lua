@@ -175,6 +175,36 @@ assert(more.text == "Show fewer zones" and more.sign == "-", more.text)
 more.onClick()
 assert(not Has(ns.Panel.OverviewSpecs(Nothing), "card", "Hillsbrad Foothills"))
 
+-- A goal uses the player's actual rank and can estimate a saved card once its zone plan is ready.
+do
+	local ranking, result = ns.Planner.Ranking, ns.Planner.Result
+	local summary, planned = {}, false
+	for key, value in pairs(zone) do
+		if key ~= "order" then
+			summary[key] = value
+		end
+	end
+	ns.Planner.Ranking = function(ranks)
+		assert(ranks.Mining == 146 and ranks["Herb Gathering"] == nil)
+		return { zones = { summary }, total = 1 }
+	end
+	ns.Planner.Result = function(key)
+		assert(key:find("zone:1417:", 1, true))
+		return planned and zone or nil
+	end
+	skills[182] = { 138, 150 }
+	ns.Panel.SetView("overview", { kind = "Mining", target = 150 })
+	local goal = ns.Panel.OverviewSpecs(Nothing)
+	assert(Find(goal, "heading").sub == "Mining goal: 150")
+	assert(Find(goal, "card", "Arathi Highlands").lines[1] == "5.0 skill-ups per 10 min")
+	planned = true
+	goal = ns.Panel.OverviewSpecs(Nothing)
+	assert(Find(goal, "card", "Arathi Highlands").lines[1] == "Mining to 150 in about 20 min")
+	ns.Panel.SetView("overview")
+	ns.Planner.Ranking, ns.Planner.Result = ranking, result
+	skills[182] = nil
+end
+
 -- A tour saved without its position is offered with no bar and no made-up numbers.
 ns.Char.last = { kind = "Mining", uiMapID = 1417, name = "Arathi Highlands" }
 tour = Find(ns.Panel.OverviewSpecs(Nothing), "card", "Arathi Highlands tour")
