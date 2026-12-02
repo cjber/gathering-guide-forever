@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "bb0d8e4fc200fdb674d57baec155151fc3f6119c1c59539157276adc219f5a2d",
+      "sha256": "3df5b3620b59107749ccbef8873ec5f0688a18e96faa9de10868ab64038baadc",
       "review": "Checked every view spec against the RowTypes Build and Fill functions: each row font string is created with one FontObject and later only changes colour, so the heading, header, card, node, item, place, zone, more, check and text rows keep the fonts listed. SearchBoxTemplate draws Instructions with GameFontDisableSmall (InputBoxInstructionsTemplate in the pinned Blizzard InputBoxTemplates.xml). SharedButtonSmallTemplate declares the footer button's normal, highlight and disabled FontObjects in the pinned ThreeSliceButtonTemplate.xml. Skill labels substituted into these formats are bound under Core/Core.lua. Zone, node and item names, numbers, level ranges, user input, tooltips and the ForeverCore settings menu are excluded.",
       "bindings": [
         {
@@ -370,7 +370,7 @@
     },
     {
       "source": "Core/Core.lua",
-      "sha256": "d6715d9a5ff08b1a7cacb4410f143306dcb69dd15faae3a647f17f09d7a8a754",
+      "sha256": "9e53f4a727c94de6e56fb64f4eba26411e2cceb98880b078aa914208296ec681",
       "review": "The Kinds labels reach the panel's heading skill line and zone card goal lines (UI/Panel.lua, GameFontHighlightSmall) and the tracker's skill lines and onward line (UI/Tracker.lua, default objective lines with ObjectiveTrackerLineFont). ns.Markup returns only icon markup. ReportTitle configures the ForeverCore v1.17.5 report window, whose SetTitle writes the Blizzard PortraitFrameTemplate TitleText with GameFontNormal.",
       "bindings": [
         {
@@ -412,7 +412,7 @@
     },
     {
       "source": "Journey/Tour.lua",
-      "sha256": "11e9636410654ff1498dfaeccdc8b95014bd0ebd982ba8e6788cda795529c323",
+      "sha256": "ff6016d0d0d16517178124ca6586899718ab4634fbef50fc85a86a5bd997b695",
       "review": "Tour.Reason feeds the GameFontDisableSmall footerText on a failed tour start (UI/Panel.lua) and the status objective line Tracker.Blocks adds while a tour is not running, in ObjectiveTrackerLineFont. Neither caller changes the font after setting the text. Tour.Describe goes only to the report text.",
       "bindings": [
         {
@@ -469,7 +469,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "fddecc462c8a6bff8483b639c1d26a16deb998d438638f0c3b67d3a6b6c698c7",
+      "sha256": "af17722e29a5a8187884a23ecab2098224bf01a2c7fed8b47995939751b17525",
       "review": "In the pinned Blizzard ObjectiveTracker XML the module Header.Text inherits ObjectiveTrackerHeaderFont, and both a block's HeaderText and an objective line's Text inherit ObjectiveTrackerLineFont. LayoutContents and ForeverCore v1.17.5 TrackerSection.UpdateText only set text and colour. ForeverCore's TrackerHost swaps in its own chat-face font while another addon has shrunk the shared fonts below the game's minimum; that fallback is not covered. Zone, node and item names, coin strings and numbers are game data.",
       "bindings": [
         {
