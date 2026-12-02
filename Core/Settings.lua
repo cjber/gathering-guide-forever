@@ -20,14 +20,6 @@ Settings.options = {
 
 Settings.respawnChoices = { 5, 10, 15, 20, 30 }
 
----@param minutes number
-function Settings.SetRespawnMinutes(minutes)
-	ns.DB.respawnMinutes = minutes
-	if ns.Tour then
-		ns.Tour.OnSettingChanged("respawnMinutes")
-	end
-end
-
 -- The pictures herb and ore nodes can wear on the loop and on GatherMate2's pins (GatherMate.Icon).
 ---@type {style: GGIconStyle, label: string}[]
 Settings.iconStyles = {

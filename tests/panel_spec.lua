@@ -401,7 +401,7 @@ do
 	assert(not shorter.selected(), "shorter loops start off")
 	shorter.choose()
 	assert(shorter.selected() and after ~= ns.Planner.Key(ranks, true), "toggling shorter loops replans")
-	assert(refreshes == 2 and table.concat(changed, ",") == "respawnMinutes,denseLoops")
+	assert(refreshes == 2 and table.concat(changed, ",") == "denseLoops")
 end
 
 print("panel_spec ok")

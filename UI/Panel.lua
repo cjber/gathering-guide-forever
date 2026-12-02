@@ -1456,7 +1456,7 @@ function Panel.OpenSettings(owner)
 			respawn:CreateRadio(L["%d minutes"]:format(minutes), function(value)
 				return ns.DB.respawnMinutes == value
 			end, function(value)
-				ns.SettingsModule.SetRespawnMinutes(value)
+				ns.DB.respawnMinutes = value
 				Panel.Refresh()
 			end, minutes)
 		end
