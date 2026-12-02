@@ -629,7 +629,7 @@ local walkingRuns = setmetatable({}, { __mode = "k" })
 -- in the background, one zone at a time, the one last asked for.
 ---@param order GGNode[] one zone's loop
 ---@param selection GGDenseLoop?
----@return GGNode[]?, number? seconds
+---@return GGNode[]?, number? seconds, number? yards
 function Planner.Walked(order, selection)
 	order = selection and selection.order or order
 	local nav = ns.Navigation.NavVersion()

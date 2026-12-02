@@ -32,7 +32,9 @@ ns.Session = {
 	end,
 }
 H.Load(ns, "Locales/enUS.lua", "Data/Items.lua", "Core/Skills.lua", "Core/Planner.lua", "UI/Panel.lua")
-assert(H.Read("GatheringGuideForever.toc"):find("UI\\Panel.lua\nCore\\API.lua\n", 1, true), "load API after panel")
+local toc = H.Read("GatheringGuideForever.toc")
+local panelAt, apiAt = toc:find("UI\\Panel.lua", 1, true), toc:find("Core\\API.lua", 1, true)
+assert(panelAt and apiAt and panelAt < apiAt, "load API after panel")
 H.Load(ns, "Core/API.lua")
 local api = _G["GatheringGuideForever"].API
 assert(api.version == 1)

@@ -272,8 +272,8 @@ function GM.SetIcons(style)
 			hooksecurefunc(gm:GetModule("Display"), "addMiniPin", Fade)
 		end
 		for _, entry in ipairs(ns.Kinds) do
-			local icons = entry.kind ~= "Fishing" and textures[entry.kind]
-			for nodeID, texture in pairs(icons or {}) do
+			local icons = entry.kind ~= "Fishing" and textures[entry.kind] or {}
+			for nodeID, texture in pairs(icons) do
 				local name = ns.NodeNames[nodeID]
 				local icon = name and GM.Icon(style, name, entry.kind, nodeID)
 				if icon then

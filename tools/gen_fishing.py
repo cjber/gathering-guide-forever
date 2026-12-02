@@ -24,12 +24,12 @@ def records(path):
 def fishing_levels(dump, maps, assignments, areas):
     with gzip.open(dump, "rt", encoding="utf-8") as file:
         prefix = "INSERT INTO `skill_fishing_base_level` VALUES "
-        levels = dict(
-            tuple(map(int, row[0][1:-1].split(",")))
-            for line in file
-            if line.startswith(prefix)
-            for row in SQL_ROW.finditer(line[len(prefix) :])
-        )
+        levels: dict[int, int] = {}
+        for line in file:
+            if line.startswith(prefix):
+                for row in SQL_ROW.finditer(line[len(prefix) :]):
+                    area, level = map(int, row[0][1:-1].split(","))
+                    levels[area] = level
     if not levels:
         raise ValueError("Missing fishing levels in the SQL dump")
     zones = {int(row["ID"]) for row in records(maps) if row["Type"] == "3"}
