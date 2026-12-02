@@ -39,4 +39,14 @@ Next(290, 280, nil, nil)
 assert(Skills.Colored("Iron", 25, 25) == "|cffff8040Iron|r", Skills.Colored("Iron", 25, 25))
 assert(Skills.Colored("Iron", 1, 25) == "|cffff2626Iron|r", Skills.Colored("Iron", 1, 25))
 
+-- The catch threshold and skill steps are independent of one another.
+assert(Skills.FishingCatch(54, 55) == 0 and Skills.FishingCatch(55, 55) == 0.05)
+assert(Skills.FishingCatch(149, 55) == 0.99 and Skills.FishingCatch(150, 55) == 1)
+assert(Skills.FishingCatch(1, -70) == 0.76)
+assert(Skills.FishingSteps(74) == 1 and Skills.FishingSteps(75) == 1)
+assert(Skills.FishingSteps(87) == 1 and Skills.FishingSteps(88) == 2)
+assert(Skills.FishingSteps(300) == 6 and Skills.FishingSteps(301) == 9)
+assert(Skills.FishingGain(74, 75) == 1 and Skills.FishingGain(75, 75) == 0)
+assert(math.abs(Skills.FishingGain(88, 150) - 2 / 3) < 1e-9)
+
 print("skills_spec ok")

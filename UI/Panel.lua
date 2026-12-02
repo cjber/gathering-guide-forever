@@ -63,7 +63,7 @@ local pickedZone
 -- Whether the player can see the page, as the tab module last reported it.
 local onScreen = false
 -- Whether the player asked for every zone on the overview.
-local expanded = false
+local expanded, fishingExpanded = false, false
 
 -- What a view with no result yet says: that it is planning, or that the plan failed.
 ---@param failed boolean?
@@ -233,7 +233,7 @@ local function ListCard(listRows, refresh)
 		type = "card",
 		icon = ns.KIND_ATLAS["Herb Gathering"],
 		title = L["Farm for a list"],
-		lines = { L["Search for an herb or ore to add it."] },
+		lines = { L["Search for an herb, ore or fish to add it."] },
 		onClick = Open({ name = "list" }, refresh),
 	}
 	local first = listRows[1]
@@ -261,7 +261,7 @@ end
 ---@param ranks table<string, number>
 ---@param reason string
 local function NoZones(out, ranks, reason)
-	if next(ranks) and #ns.Planner.Zones(ranks) == 0 then
+	if (ranks.Mining or ranks["Herb Gathering"]) and #ns.Planner.Zones(ranks) == 0 then
 		out[#out + 1] = {
 			type = "text",
 			text = L["GatherMate2 has no nodes for your skills yet. With GatherMate2_Data installed, type /gathermate."],
@@ -371,6 +371,59 @@ local function BestZones(out, ranks, refresh, goal)
 	end
 end
 
+local function FishingZones(out, rank, refresh, query)
+	local all = fishingExpanded or query ~= nil
+	local key = ("fishing:%d:%s:%s:%s"):format(rank, tostring(ns.World.PlayerMap()), tostring(all), query or "")
+	local result, failed = ns.Planner.Result(key, function(yield)
+		local zones, total = ns.Planner.FishingZones(rank, not all and ns.TOP_ZONES or nil, yield, query)
+		return { zones = zones, total = total }
+	end, refresh)
+	local _, maximum = ns.Skills.Rank(356)
+	local rate = ns.Skills.FishingGain(rank, maximum) * 600 / ns.Skills.SECONDS_PER_CAST
+	out[#out + 1] = {
+		type = "header",
+		key = "fishing",
+		title = L["Fishing zones"],
+		trailing = rate > 0 and L["%.1f skill-ups per 10 min"]:format(rate) or nil,
+	}
+	if not result then
+		out[#out + 1] = { type = "text", text = PlanText(failed, L["Finding fishing zones..."]) }
+		return
+	end
+	if result.total == 0 then
+		out[#out + 1] = { type = "text", text = L["No fishable zone found."] }
+	end
+	for _, zone in ipairs(result.zones) do
+		local levels = zone.base and L["Base fishing level %d"]:format(zone.base)
+		if zone.lowest ~= zone.highest or not zone.base then
+			local range = L["Local levels %s"]:format(Range(zone))
+			levels = levels and levels .. " · " .. range or range
+		end
+		out[#out + 1] = {
+			type = "card",
+			icon = ns.KIND_ATLAS.Fishing,
+			title = zone.name,
+			lines = {
+				L["%d%% catch chance at level %d"]:format(math.floor(zone.catch * 100 + 0.5), zone.level),
+				levels,
+			},
+			corner = zone.travel == 0 and L["Here"] or MinutesText(zone.travel),
+		}
+	end
+	local more = result.total - ns.TOP_ZONES
+	if not query and more > 0 then
+		out[#out + 1] = {
+			type = "more",
+			text = fishingExpanded and L["Show fewer zones"] or L["%d more: click to show"]:format(more),
+			sign = fishingExpanded and "-" or "+",
+			onClick = function()
+				fishingExpanded = not fishingExpanded
+				refresh()
+			end,
+		}
+	end
+end
+
 ---@param refresh fun()
 ---@return table[]
 function Panel.OverviewSpecs(refresh)
@@ -380,12 +433,11 @@ function Panel.OverviewSpecs(refresh)
 	local out = {
 		{ type = "heading", icon = ns.KIND_ATLAS["Mining"], title = L["Gathering Guide"], sub = sub },
 	}
-	if not ns.GatherMate.Available() then
+	local gatherMate = ns.GatherMate.Available()
+	if not gatherMate then
 		out[#out + 1] =
 			{ type = "text", text = L["GatherMate2 supplies the node locations. Install it to plan a tour."] }
-		return out
-	end
-	if not ns.Navigation.Available() then
+	elseif not ns.Navigation.Available() then
 		out[#out + 1] = {
 			type = "text",
 			text = L["Update Shortest Path Forever to start a tour. You can still plan one here."],
@@ -402,9 +454,19 @@ function Panel.OverviewSpecs(refresh)
 			goal = { kind = kind, label = label, rank = rank, max = target }
 		end
 	end
-	local learned = next(ranks) ~= nil
-	if learned and view.query and view.query ~= "" then
-		SearchResults(out, ranks, refresh)
+	local fishing = ranks.Fishing
+	ranks.Fishing = nil
+	local gathering = next(ranks) ~= nil
+	if view.query and view.query ~= "" and (fishing or gathering and gatherMate) then
+		if gathering and gatherMate then
+			SearchResults(out, ranks, refresh)
+		end
+		if fishing then
+			FishingZones(out, fishing, refresh, view.query:lower())
+		end
+		return out
+	end
+	if not gatherMate and not fishing then
 		return out
 	end
 	local last, listRows = ns.Char.last, ns.Planner.ListRows()
@@ -417,12 +479,15 @@ function Panel.OverviewSpecs(refresh)
 			out[#out + 1] = ListCard(listRows, refresh)
 		end
 	end
-	if learned then
+	if gathering and gatherMate then
 		BestZones(out, ranks, refresh, goal)
-	else
+	end
+	if fishing then
+		FishingZones(out, fishing, refresh)
+	elseif not gathering then
 		out[#out + 1] = {
 			type = "text",
-			text = L["Learn Mining or Herbalism to see the best zones for your skill."],
+			text = L["Learn Mining, Herbalism or Fishing to see zones for your skill."],
 			ends = true,
 		}
 	end
@@ -495,7 +560,9 @@ end
 local function RatedAt(ranks)
 	local values = {}
 	for _, k in ipairs(ns.Kinds) do
-		values[#values + 1] = ranks[k.kind]
+		if k.kind ~= "Fishing" then
+			values[#values + 1] = ranks[k.kind]
+		end
 	end
 	if values[2] and values[2] ~= values[1] then
 		return string.format(L["per 10 min at %d and %d"], values[1], values[2])
@@ -691,7 +758,7 @@ function Panel.ListSpecs(refresh)
 	local missing = {}
 	for _, row in ipairs(listRows) do
 		local def = items[row.item]
-		local required = LowestSkill(def.nodes)
+		local required = def.kind == "Fishing" and 1 or LowestSkill(def.nodes)
 		local locked = (ranks[def.kind] or 0) < required
 		if row.have < row.need then
 			missing[#missing + 1] = row.item .. (row.need - row.have)
@@ -737,14 +804,14 @@ function Panel.ListSpecs(refresh)
 		}
 	end
 	if #listRows == 0 then
-		out[#out + 1] = { type = "text", text = L["Search for an herb or ore to add it."] }
+		out[#out + 1] = { type = "text", text = L["Search for an herb, ore or fish to add it."] }
 		return out
 	end
 	if #missing == 0 then
 		out[#out + 1] = { type = "text", text = L["You have everything on your list."] }
 		return out
 	end
-	local key = ("list:%s:%s"):format(ns.Planner.Key(ranks, ns.DB.skipNoSkillUp), table.concat(missing, ","))
+	local key = ("list:%s:%s"):format(ns.Planner.Key(ranks, ns.DB.skipNoSkillUp, true), table.concat(missing, ","))
 	local zones, failed = ns.Planner.Result(key, function(yield)
 		return ns.Planner.ListZones(ns.TOP_ZONES + 1, yield)
 	end, refresh)
@@ -753,7 +820,20 @@ function Panel.ListSpecs(refresh)
 		return out
 	end
 	if #zones == 0 then
-		NoZones(out, ranks, L["No zone in your GatherMate2 data has anything on your list that your skill can gather."])
+		local fish
+		for _, row in ipairs(listRows) do
+			if items[row.item].kind == "Fishing" and row.have < row.need then
+				fish = true
+				break
+			end
+		end
+		local reason = L["No zone in your GatherMate2 data has anything on your list that your skill can gather."]
+		if fish then
+			out[#out + 1] = { type = "text", text = reason }
+			out[#out + 1] = { type = "text", text = L["Fish a pool to record it in GatherMate2."] }
+		else
+			NoZones(out, ranks, reason)
+		end
 		return out
 	end
 	local picked = zones[1]
@@ -1354,7 +1434,8 @@ end
 local function PlaceSearch(searchRow)
 	local box, page = assert(search), assert(panel)
 	local home = view.name == "overview"
-	local zones = home and ns.GatherMate.Available() and next(ns.Skills.Ranks()) ~= nil
+	local ranks = ns.Skills.Ranks()
+	local zones = home and (ranks.Fishing ~= nil or ns.GatherMate.Available() and next(ranks) ~= nil)
 	local typing = box:HasFocus()
 	box:SetShown(zones or searchRow ~= nil)
 	box.Instructions:SetText(home and L["Search zones"] or L["Add an item"])

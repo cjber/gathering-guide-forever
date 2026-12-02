@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "3df5b3620b59107749ccbef8873ec5f0688a18e96faa9de10868ab64038baadc",
+      "sha256": "568b0def171d7823c60e31226d5573788a0f59a5ad8871d340ca7419d6df2098",
       "review": "Checked every view spec against the RowTypes Build and Fill functions: each row font string is created with one FontObject and later only changes colour, so the heading, header, card, node, item, place, zone, more, check and text rows keep the fonts listed. SearchBoxTemplate draws Instructions with GameFontDisableSmall (InputBoxInstructionsTemplate in the pinned Blizzard InputBoxTemplates.xml). SharedButtonSmallTemplate declares the footer button's normal, highlight and disabled FontObjects in the pinned ThreeSliceButtonTemplate.xml. Skill labels substituted into these formats are bound under Core/Core.lua. Zone, node and item names, numbers, level ranges, user input, tooltips and the ForeverCore settings menu are excluded.",
       "bindings": [
         {
@@ -114,7 +114,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.card Lines",
-          "phrase": "Search for an herb or ore to add it."
+          "phrase": "Search for an herb, ore or fish to add it."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -289,7 +289,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "Learn Mining or Herbalism to see the best zones for your skill."
+          "phrase": "Learn Mining, Herbalism or Fishing to see zones for your skill."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -299,7 +299,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "Search for an herb or ore to add it."
+          "phrase": "Search for an herb, ore or fish to add it."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -365,12 +365,67 @@
           "font": "GameFontDisable",
           "widget": "Footer SharedButtonSmallTemplate",
           "phrase": "Start farming"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.heading Sub",
+          "phrase": "%s goal: %d"
+        },
+        {
+          "font": "GameFontNormalMed3",
+          "widget": "RowTypes.header Title",
+          "phrase": "Fishing zones"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.header Trailing",
+          "phrase": "%.1f skill-ups per 10 min"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.card Lines",
+          "phrase": "%d%% catch chance at level %d"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.card Lines",
+          "phrase": "Base fishing level %d"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.card Lines",
+          "phrase": "Local levels %s"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.card Lines",
+          "literal": " · "
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.card Corner",
+          "phrase": "Here"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.text Text",
+          "phrase": "Finding fishing zones..."
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.text Text",
+          "phrase": "No fishable zone found."
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.text Text",
+          "phrase": "Fish a pool to record it in GatherMate2."
         }
       ]
     },
     {
       "source": "Core/Core.lua",
-      "sha256": "9e53f4a727c94de6e56fb64f4eba26411e2cceb98880b078aa914208296ec681",
+      "sha256": "36f006348baccd9e1824ff7b02f2a9b67ccd9e0bf49b54487e84602b17ca1146",
       "review": "The Kinds labels reach the panel's heading skill line and zone card goal lines (UI/Panel.lua, GameFontHighlightSmall) and the tracker's skill lines and onward line (UI/Tracker.lua, default objective lines with ObjectiveTrackerLineFont). ns.Markup returns only icon markup. ReportTitle configures the ForeverCore v1.17.5 report window, whose SetTitle writes the Blizzard PortraitFrameTemplate TitleText with GameFontNormal.",
       "bindings": [
         {
@@ -407,6 +462,16 @@
           "font": "GameFontNormal",
           "widget": "ForeverCore report PortraitFrameTemplate TitleText",
           "phrase": "Gathering Guide Forever report"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "Panel heading Sub skill line",
+          "phrase": "Fishing"
+        },
+        {
+          "font": "ObjectiveTrackerLineFont",
+          "widget": "Tracker objective line Text",
+          "phrase": "Fishing"
         }
       ]
     },
@@ -469,7 +534,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "af17722e29a5a8187884a23ecab2098224bf01a2c7fed8b47995939751b17525",
+      "sha256": "81f084625b4f0fb7dbdb4c820f2f0a7c46945397b2f4f4d0b7b316271ad5036f",
       "review": "In the pinned Blizzard ObjectiveTracker XML the module Header.Text inherits ObjectiveTrackerHeaderFont, and both a block's HeaderText and an objective line's Text inherit ObjectiveTrackerLineFont. LayoutContents and ForeverCore v1.17.5 TrackerSection.UpdateText only set text and colour. ForeverCore's TrackerHost swaps in its own chat-face font while another addon has shrunk the shared fonts below the game's minimum; that fallback is not covered. Zone, node and item names, coin strings and numbers are game data.",
       "bindings": [
         {

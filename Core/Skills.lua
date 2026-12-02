@@ -10,6 +10,32 @@ ns.Skills = Skills
 -- The highest a gathering skill goes, whatever the player has trained so far.
 Skills.MAX = 300
 
+-- Assumed average from casting, waiting for the bite and reeling in. Forever timing is unverified.
+Skills.SECONDS_PER_CAST = 15
+
+-- CMaNGOS mangos-classic 0b07a92, GameObject::Use (fishing bobber).
+function Skills.FishingCatch(rank, level)
+	return rank >= level and math.min(100, rank - level + 5) / 100 or 0
+end
+
+-- CMaNGOS GetFishingStepsNeededToLevelUp uses integer division.
+function Skills.FishingSteps(rank)
+	if rank < 75 then
+		return 1
+	end
+	return math.floor(rank / (rank <= 300 and 44 or 31))
+end
+
+-- Expected skill-ups per reeled-in cast. Each cast gives one step plus a 1/(steps + 1)
+-- chance of an extra step. Surplus carries over, and one cast can give at most one point.
+function Skills.FishingGain(rank, maximum)
+	if rank >= maximum then
+		return 0
+	end
+	local steps = Skills.FishingSteps(rank)
+	return math.min(1, (1 + 1 / (steps + 1)) / steps)
+end
+
 -- Classic's gathering rule: a node gives a skill point for certain while the skill is under 25 above its requirement,
 -- then 75%, 25% and finally never at 100 above it. A node above the skill cannot be gathered yet, and a skill at its
 -- highest gains nothing from any node.

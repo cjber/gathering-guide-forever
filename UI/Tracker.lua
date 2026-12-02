@@ -101,7 +101,7 @@ end
 local function NodeLine(node)
 	local rank = ns.Skills.Rank(ns.KindByName[node.kind].line)
 	local text = ns.Markup(ns.Planner.Icon(node.name, node.kind), 13)
-		.. ns.Skills.Colored(node.name, rank, node.required)
+		.. (node.kind == "Fishing" and node.name or ns.Skills.Colored(node.name, rank, node.required))
 	local player = ns.World.Player()
 	if player and player.map == node.world then
 		local yards = ns.World.Distance(player, { x = node.wx, y = node.wy })
@@ -120,7 +120,7 @@ local function SkillLine(kind, line, nodes)
 	local rank = ns.Skills.Rank(line)
 	local change
 	for _, node in ipairs(nodes) do
-		if node.kind == kind then
+		if node.kind == kind and kind ~= "Fishing" then
 			local _, at = ns.Skills.NextBand(rank, node.required)
 			if at and (not change or at < change) then
 				change = at

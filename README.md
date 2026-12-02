@@ -3,7 +3,7 @@
 <h1 align="center">Gathering Guide Forever</h1>
 
 <p align="center">
-Plan a mining and herbalism skill-up tour in WoW: Forever: the best zones for your skills, one walking loop through their nodes, and a farming list.<br>
+Find zones for Mining, Herbalism and Fishing in WoW: Forever, and walk a gathering tour for your farm list.<br>
 <a href="https://github.com/cjber/gathering-guide-forever/actions/workflows/ci.yml"><img src="https://github.com/cjber/gathering-guide-forever/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <a href="https://github.com/cjber/gathering-guide-forever/releases"><img src="https://img.shields.io/github/v/release/cjber/gathering-guide-forever?include_prereleases" alt="Latest release"></a>
 <br><br><a href="https://github.com/sponsors/cjber"><img src="docs/github-sponsors-button.png" alt="Sponsor me on GitHub"></a> <a href="https://ko-fi.com/cjber"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
@@ -47,7 +47,7 @@ Stopping the tour ends its route line and removes its tracker section. The page 
 
 <p align="center"><img src="docs/screenshots/gathering-list.png" width="960" alt="A farming list with how many of each item you carry and the best zone to farm it"></p>
 
-Farm for a list instead: add herbs and ores, type how many you need of each, and the page finds the zone that gets you what is still missing and gatherable at your skill soonest, the trip there included. Items above your skill show the skill they need.
+Farm for a list instead: add herbs, ores and fish, type how many you need of each, and the page finds the zone that gets you what is still missing and gatherable at your skill soonest, the trip there included. Items above your skill show the skill they need.
 
 ## Install
 
@@ -71,7 +71,8 @@ GatherMate2 starts with no node locations and records each node you gather. To f
 
 ## Features
 
-- **Best zones for you.** One ranking for your gathering professions: the zones whose loop gives the most skill-ups per ten minutes at your skill, with each skill range, travel time and rate. The top two show and a click brings up the rest. Search zones finds a zone by name.
+- **Best zones for you.** One ranking for Mining and Herbalism: the zones whose loop gives the most skill-ups per ten minutes at your skill, with each skill range, travel time and rate. The top two show and a click brings up the rest. Search zones finds a zone by name.
+- **Fishing.** See fishable zones ordered by the level closest to your Fishing skill, with estimated catch odds and travel time. Choose your own spot to fish. Add fish to the farm list to tour the matching pools you have recorded in GatherMate2.
 - **Zone view.** Picking a zone turns the world map to it and pins its loop. The page shows the time to your trained maximum, every node coloured by its chance to raise its profession's skill, and Next zones for when your skill rises. "Skip nodes with no skill-up" leaves out nodes that can no longer help.
 - **Gathering tours.** The loop starts at the node nearest you. The nodes on the loop get small pins on the world map, each herb and ore in its own picture (nearby nodes share one until you zoom in, a visited node is dropped, the next one clearer) and a Gathering Tour section in the objective tracker follows your progress. The way between the stops is Shortest Path Forever's own journey line, drawn for the batch it is walking (up to 64 stops, then the next batch); the walking route between stops is Shortest Path Forever's. From Shortest Path Forever 1.49.0 the line is solid with softly rounded corners and shows the leg you are on and the next four, the later ones faded. 1.47 and 1.48 draw the whole batch dotted at full strength; older versions draw the legs past the next stop faintly. Hovering a node pin names it and says where it comes in the loop.
 - **A loop ordered by walking.** A zone's loop starts out ordered by straight-line distance. Once its tour starts, Shortest Path Forever measures the walks between nearby nodes in the background, and the loop is ordered again so it stops detouring round hills and walls. The tour takes the new order at the next node you reach, and later tours of the zone start with it. This takes about half a minute in a zone with a couple of hundred nodes, longer in larger ones; what is measured is kept until Shortest Path Forever's walking data changes.
@@ -91,8 +92,10 @@ Saved farming settings from Shortest Path Forever are read once and never change
 
 ## Known limitations
 
+- Fishing catch odds, skill-up rates and pool yields use Classic data and are unverified on Forever. Estimates assume 15 seconds per cast. Pool times count successful casts. Fishing zone trips use the map centre because water positions are unavailable. GatherMate2_Data supplies no Forever pools, so farm tours use your own records.
+
 - Skill-up chances follow Classic's rule: a node gives a skill point for certain while your skill is under 25 above its requirement, then 75%, 25% and never from 100 above. WoW: Forever may differ.
-- The rate assumes a walking pace of 7 yards a second and 5 seconds at each node. The loop is a close approximation of the shortest one, not the exact shortest. The zone page's times and rates use the loop's straight-line length. Each walk is measured in one direction, so where a drop makes the way back longer the loop can still take you that way.
+- The rate assumes a walking pace of 7 yards a second and 5 seconds at each herb or ore node. The loop is a close approximation of the shortest one, not the exact shortest. The zone page's times and rates use the loop's straight-line length. Each walk is measured in one direction, so where a drop makes the way back longer the loop can still take you that way.
 - The estimated lap time has an assumed respawn floor of ten minutes by default. You can change it in settings. No source gives Forever's actual respawn time or says whether each spawn point has its own timer, so shorter loops are off by default. A zone's rate also counts the trip there from where you stand when it is planned.
 - The time to a skill assumes the same loop every lap. It is left off when the loop's nodes cannot take you that far.
 - Nodes are whatever your GatherMate2 database holds.

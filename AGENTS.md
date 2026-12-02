@@ -45,3 +45,8 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
 - `wow-forever-addon`: https://github.com/cjber/forever-core/tree/main/.agents/skills/wow-forever-addon (the WFA-*
   requirements every WoW: Forever addon meets: UI look, assets, README and store page, CI and release)
 - `repo-standards`: the RS-* requirements every cjber and agent-labs-dev repo meets; its `audit.py` checks this repo.
+
+## Waivers
+
+- WFA-28: Fishing area levels and pool loot come from CMaNGOS classic-db, joined to Forever client tables and
+  GatherMate2 pool IDs by `tools/gen_fishing.py`. Pool locations come only from GatherMate2 player records.

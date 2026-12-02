@@ -1,4 +1,4 @@
-Gathering Guide Forever plans a mining and herbalism skill-up tour in WoW: Forever. It reads the nodes in your GatherMate2 database, finds the zones that raise your skill fastest, and has Shortest Path Forever walk you through a loop of them. With both professions, one loop takes in veins and herbs together.
+Gathering Guide Forever finds zones for Mining, Herbalism and Fishing in WoW: Forever. It reads the nodes in your GatherMate2 database, finds the zones that raise your skill fastest, and has Shortest Path Forever walk you through a loop of them. With Mining and Herbalism, one loop takes in veins and herbs together.
 
 It needs [GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) for node locations and [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) to walk a tour.
 
@@ -30,19 +30,22 @@ The objective tracker shows the next node and its distance, your place in the lo
 
 ![A farming list and the best zone to farm it](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-list.png)
 
-Farm for a list: how many of each herb or ore you carry, and the best zone for what you can gather now.
+Farm for a list: how many of each herb, ore or fish you carry, and the best zone for what you can gather now.
 
 These images are captures from the game client.
 
 ## Features
 
-- **Best zones for you.** One ranking for your gathering professions by skill-ups per ten minutes, with a click for more zones and a zone search by name.
+- **Best zones for you.** One ranking for Mining and Herbalism by skill-ups per ten minutes, with a click for more zones and a zone search by name.
+- **Fishing.** See fishable zones ordered by the level closest to your Fishing skill, with estimated catch odds and travel time. Choose your own spot to fish. Add fish to the farm list to tour the matching pools you have recorded in GatherMate2.
 - **Zone view.** Picking a zone turns the world map to it and pins its loop. The page shows the time to your trained maximum, every node coloured by its chance to raise your skill, and Next zones for when it rises.
 - **Gathering tours.** Opening a zone starts its tour when nothing else is guiding you. The loop starts at the node nearest you, with Shortest Path Forever's journey line on the world map, node pins that name themselves on hover, and a Gathering Tour section in the objective tracker. The loop is then reordered by walking distance in the background, so it stops detouring round hills and walls.
 - **Farm for a list.** A shopping list with how many you carry and need, the skill each item above yours needs, and the best zone for what you can gather now.
 - **A calm world map.** While the Gathering page is up or a tour runs, other map markers are cleared so the route and the node pins stand out. Other addons need versions that allow it, and one setting turns this off.
 
 ## Known limitations
+
+Fishing catch odds, skill-up rates and pool yields use Classic data and are unverified on Forever. Estimates assume 15 seconds per cast. Pool times count successful casts. Fishing zone trips use the map centre because water positions are unavailable. GatherMate2_Data supplies no Forever pools, so farm tours use your own records.
 
 Skill-up chances follow Classic's rule: certain while your skill is under 25 above a node's requirement, then 75%, 25% and never from 100 above. WoW: Forever may differ.
 

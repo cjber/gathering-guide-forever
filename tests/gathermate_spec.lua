@@ -349,4 +349,26 @@ for item in pairs(ns.ItemIDs) do
 	assert(ns.OreNodes[item] or ns.HerbNodes[item] or findable[item], item .. " has no node")
 end
 
+-- Fish pools use the player's Fishing storage, including extra storage maps.
+do
+	local fishing =
+		{ __gm2_base_storage = {}, __gm2_storage_map = { Extra = { [1434] = { [100] = 107, [200] = 114 } } } }
+	ns.SmallNodes = {}
+	ns.FishingPools = { [107] = { name = "Oily Blackmouth School" } }
+	GatherMate2 = {
+		gmdbs = { Fishing = fishing },
+		GetNodesForZone = function(_, map, kind)
+			assert(kind == "Fishing")
+			return pairs(fishing.__gm2_storage_map.Extra[map])
+		end,
+		DecodeLoc = function(_, encoded)
+			return encoded / 1000, 0.5
+		end,
+	}
+	assert(table.concat(ns.GatherMate.Zones("Fishing"), ",") == "1434")
+	local pools = ns.GatherMate.Nodes(1434, "Fishing")
+	assert(#pools == 1 and pools[1].name == "Oily Blackmouth School" and pools[1].kind == "Fishing")
+	assert(pools[1].coord == 100 and pools[1].x == 0.1 and pools[1].y == 0.5 and pools[1].line == 356)
+end
+
 print("gathermate_spec ok")

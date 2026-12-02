@@ -52,7 +52,11 @@ end
 -- The name of a node this addon knows a requirement for, by GatherMate2's node ID.
 ---@param nodeID number
 ---@return string? name
-local function Known(nodeID)
+local function Known(nodeID, kind)
+	if kind == "Fishing" then
+		local pool = ns.FishingPools[nodeID]
+		return pool and pool.name or nil
+	end
 	local name = ns.NodeNames[nodeID]
 	return name and ns.NodeSkills[name] and name or nil
 end
@@ -100,7 +104,7 @@ function GM.Zones(kind)
 	local zones = {}
 	Walk(kind, function(uiMapID, nodes)
 		for _, nodeID in pairs(nodes) do
-			if Known(nodeID) then
+			if Known(nodeID, kind) then
 				zones[#zones + 1] = uiMapID
 				return
 			end
@@ -138,10 +142,11 @@ function GM.Nodes(uiMapID, kind)
 	end
 	for coord, nodeID in gm:GetNodesForZone(uiMapID, kind, false) do
 		local x, y = gm:DecodeLoc(coord)
-		local name = Known(nodeID)
+		local name = Known(nodeID, kind)
 		if name and x and y then
 			-- A smaller node is planned as its own: its name and its row of Data/NodeSkills.lua.
 			name = GM.Variant(uiMapID, nodeID, coord, x, y) or name
+			-- Pool records identify the school. The local water's skill level is unknown.
 			local skill = ns.NodeSkills[name]
 			nodes[#nodes + 1] = {
 				uiMapID = uiMapID,
@@ -151,8 +156,8 @@ function GM.Nodes(uiMapID, kind)
 				x = x,
 				y = y,
 				name = name,
-				line = skill[1],
-				required = skill[2],
+				line = skill and skill[1] or 356,
+				required = skill and skill[2],
 			}
 		end
 	end
@@ -208,6 +213,11 @@ local BEVEL = 0.08
 ---@return number|string? texture
 ---@return number inset
 function GM.Icon(style, name, kind, nodeID)
+	if kind == "Fishing" then
+		local gm = Addon()
+		local textures = gm and gm.nodeTextures and gm.nodeTextures.Fishing
+		return textures and textures[nodeID] or ns.KIND_ATLAS.Fishing, 0
+	end
 	if style == "gathering" then
 		return ns.NodeArt[name], 0
 	elseif style == "blizzard" then
@@ -262,15 +272,15 @@ function GM.SetIcons(style)
 			hooksecurefunc(gm:GetModule("Display"), "addMiniPin", Fade)
 		end
 		for _, entry in ipairs(ns.Kinds) do
-			local icons, saved = textures[entry.kind], {}
-			for nodeID, texture in pairs(icons) do
+			local icons = entry.kind ~= "Fishing" and textures[entry.kind]
+			for nodeID, texture in pairs(icons or {}) do
 				local name = ns.NodeNames[nodeID]
 				local icon = name and GM.Icon(style, name, entry.kind, nodeID)
 				if icon then
-					saved[nodeID], icons[nodeID] = texture, icon
+					originals[icons] = originals[icons] or {}
+					originals[icons][nodeID], icons[nodeID] = texture, icon
 				end
 			end
-			originals[icons] = saved
 		end
 	end
 	local profile = Profile()

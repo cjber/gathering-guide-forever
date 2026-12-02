@@ -434,4 +434,31 @@ do
 	assert(refreshes == 2 and table.concat(changed, ",") == "respawnMinutes,denseLoops")
 end
 
+-- Fishing is visible without GatherMate2 and its zone cards cannot start or open a tour.
+do
+	H.Load(ns, "Data/FishingLevels.lua")
+	ns.Kinds[3] = { kind = "Fishing", line = 356, label = "Fishing" }
+	ns.KIND_ATLAS.Fishing = 136245
+	skills[186], skills[356] = nil, { 60, 75 }
+	ns.GatherMate.Available = function()
+		return false
+	end
+	ns.Navigation.Estimate = function()
+		return 240
+	end
+	ns.Planner.Result = function(_, work)
+		return work(function() end)
+	end
+	ns.FishingLevels = { [1426] = { [0] = 55, [1] = 130 } }
+	ns.Panel.SetView("overview")
+	local specs = ns.Panel.OverviewSpecs(Nothing)
+	assert(Find(specs, "header", "Fishing zones").trailing == "40.0 skill-ups per 10 min")
+	local card = Find(specs, "card", ns.Planner.ZoneName(1426))
+	assert(
+		card.lines[1] == "10% catch chance at level 55"
+			and card.lines[2] == "Base fishing level 55 · Local levels 55-130"
+	)
+	assert(card.corner == "Here" and not card.onClick and not Has(specs, "header", "Best zones for you"))
+end
+
 print("panel_spec ok")

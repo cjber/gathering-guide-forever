@@ -25,7 +25,7 @@
 ---@class GGDenseLoop
 ---@field order GGNode[] the full loop before selecting a run
 ---@field ranks table<string, number>? skill ranks, or nil for a shopping list
----@field wanted table<string, string>? item by node name
+---@field wanted table<string, string|table<string, number>>? item name or fishing yields by node name
 ---@field missing table<string, number>? items still needed
 ---@field respawnMinutes number
 
@@ -72,6 +72,9 @@
 ---@field ItemIDs table<string, number>
 ---@field NodeSkills table<string, number[]>
 ---@field NodeYields table<string, number> expected farm-list items per node
+---@field FishingLevels table<number, table<number, number>>
+---@field FishingPools table<number, {name: string, catches: number, fish: table<string, number>}>
+---@field FishItemIDs table<string, number>
 ---@field SmallNodes table<number, GGSmallNode> by GatherMate2 node ID
 
 ---@class GGPanelGoal
