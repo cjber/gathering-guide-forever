@@ -4,7 +4,7 @@
 ## Author: cjber
 ## Version: @project-version@
 ## Category: Professions
-## IconTexture: Interface\Icons\INV_Misc_Herb_07
+## IconTexture: Interface\AddOns\GatheringGuideForever\media\Icon
 ## X-Forever-Icon: Interface\Icons\INV_Misc_Herb_07
 ## X-License: GPL-3.0-or-later
 ## X-Website: https://github.com/cjber/gathering-guide-forever
