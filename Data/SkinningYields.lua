@@ -3,7 +3,6 @@
 -- joins skinning_loot_template and reference_loot_template. Expected units per skin, by creature entry.
 -- Trade Goods / Leather items and names from wago.tools Forever 1.60.1.71139 Item and ItemSparse.
 -- Only unconditional loot is counted. Multiply mean stack by chance, including the loot group roll.
--- Clusters split their spawn count evenly across distinct entries because per-entry counts are absent.
 
 ---@type string, GGNamespace
 local _, ns = ...
@@ -138,11 +137,23 @@ ns.SkinningYields = {
 		["Medium Hide"] = 0.050075,
 		["Medium Leather"] = 0.728411,
 	},
+	[682] = {
+		["Heavy Hide"] = 0.030676,
+		["Heavy Leather"] = 0.507021,
+		["Medium Hide"] = 0.039425,
+		["Medium Leather"] = 0.422878,
+	},
 	[683] = {
 		["Heavy Hide"] = 0.01999,
 		["Heavy Leather"] = 0.202412,
 		["Medium Hide"] = 0.05034,
 		["Medium Leather"] = 0.727258,
+	},
+	[684] = {
+		["Heavy Hide"] = 0.028326,
+		["Heavy Leather"] = 0.623916,
+		["Shadowcat Hide"] = 0.149477,
+		["Thick Leather"] = 0.198281,
 	},
 	[685] = {
 		["Heavy Hide"] = 0.03336,
@@ -205,6 +216,12 @@ ns.SkinningYields = {
 		["Rugged Leather"] = 0.19596,
 		["Thick Hide"] = 0.030303,
 		["Thick Leather"] = 0.773737,
+	},
+	[736] = {
+		["Heavy Hide"] = 0.029668,
+		["Heavy Leather"] = 0.502464,
+		["Medium Hide"] = 0.037536,
+		["Medium Leather"] = 0.430332,
 	},
 	[740] = {
 		["Green Whelp Scale"] = 0.208893,
@@ -270,6 +287,11 @@ ns.SkinningYields = {
 		["Heavy Leather"] = 0.622807,
 		["Shadowcat Hide"] = 0.141946,
 		["Thick Leather"] = 0.198565,
+	},
+	[772] = {
+		["Heavy Hide"] = 0.030113,
+		["Heavy Leather"] = 0.76849,
+		["Thick Leather"] = 0.201397,
 	},
 	[819] = {
 		["Light Hide"] = 0.028933,
@@ -790,6 +812,19 @@ ns.SkinningYields = {
 		["Thick Leather"] = 0.363154,
 		["Warbear Leather"] = 0.094102,
 	},
+	[1816] = {
+		["Rugged Hide"] = 0.04454075,
+		["Rugged Leather"] = 0.65392175,
+		["Thick Leather"] = 0.11312575,
+		["Warbear Leather"] = 0.18841175,
+	},
+	[1817] = {
+		["Rugged Hide"] = 0.034987,
+		["Rugged Leather"] = 0.487277,
+		["Thick Hide"] = 0.03944,
+		["Thick Leather"] = 0.395038,
+		["Thick Wolfhide"] = 0.043257,
+	},
 	[1922] = {
 		["Light Leather"] = 0.398831,
 		["Ruined Leather Scraps"] = 0.601169,
@@ -1243,6 +1278,19 @@ ns.SkinningYields = {
 	[2966] = {
 		["Ruined Leather Scraps"] = 1,
 	},
+	[2972] = {
+		["Light Leather"] = 0.399366,
+		["Ruined Leather Scraps"] = 0.600634,
+	},
+	[2973] = {
+		["Light Leather"] = 0.383142,
+		["Ruined Leather Scraps"] = 0.616858,
+	},
+	[2974] = {
+		["Light Hide"] = 0.060674,
+		["Light Leather"] = 0.8561805,
+		["Ruined Leather Scraps"] = 0.368539,
+	},
 	[3035] = {
 		["Light Leather"] = 0.396707,
 		["Ruined Leather Scraps"] = 0.603293,
@@ -1333,11 +1381,23 @@ ns.SkinningYields = {
 		["Light Leather"] = 0.889962,
 		["Ruined Leather Scraps"] = 0.353925,
 	},
+	[3235] = {
+		["Light Hide"] = 0.01444,
+		["Light Leather"] = 0.5631765,
+		["Medium Hide"] = 0.068592,
+		["Medium Leather"] = 0.541516,
+	},
 	[3236] = {
 		["Light Hide"] = 0.046392,
 		["Light Leather"] = 1.1288655,
 		["Medium Hide"] = 0.010309,
 		["Medium Leather"] = 0.190722,
+	},
+	[3237] = {
+		["Light Hide"] = 0.02682,
+		["Light Leather"] = 0.6206895,
+		["Medium Hide"] = 0.049808,
+		["Medium Leather"] = 0.509579,
 	},
 	[3238] = {
 		["Light Hide"] = 0.03122,
@@ -2070,6 +2130,12 @@ ns.SkinningYields = {
 		["Thick Leather"] = 0.2,
 		["Turtle Scale"] = 0.25,
 	},
+	[4548] = {
+		["Heavy Hide"] = 0.03012,
+		["Heavy Leather"] = 0.204819,
+		["Medium Hide"] = 0.033133,
+		["Medium Leather"] = 0.731928,
+	},
 	[4662] = {
 		["Heavy Hide"] = 0.032323,
 		["Heavy Leather"] = 0.785859,
@@ -2698,6 +2764,24 @@ ns.SkinningYields = {
 		["Thick Hide"] = 0.029688,
 		["Thick Leather"] = 0.771885,
 	},
+	[6513] = {
+		["Rugged Hide"] = 0.039598,
+		["Rugged Leather"] = 0.495414,
+		["Thick Hide"] = 0.029553,
+		["Thick Leather"] = 0.435435,
+	},
+	[6514] = {
+		["Rugged Hide"] = 0.039549,
+		["Rugged Leather"] = 0.507519,
+		["Thick Hide"] = 0.030075,
+		["Thick Leather"] = 0.422707,
+	},
+	[6516] = {
+		["Rugged Hide"] = 0.03782,
+		["Rugged Leather"] = 0.500722,
+		["Thick Hide"] = 0.027315,
+		["Thick Leather"] = 0.434143,
+	},
 	[6581] = {
 		["Rugged Leather"] = 0.075,
 		["Thick Hide"] = 0.05,
@@ -3246,6 +3330,11 @@ ns.SkinningYields = {
 	[9274] = {
 		["Thick Hide"] = 0.2,
 		["Thick Leather"] = 0.8,
+	},
+	[9318] = {
+		["Rugged Leather"] = 0.197329,
+		["Thick Hide"] = 0.027263,
+		["Thick Leather"] = 0.775408,
 	},
 	[9622] = {
 		["Rugged Hide"] = 0.030651,
@@ -3819,6 +3908,12 @@ ns.SkinningYields = {
 		["Rugged Leather"] = 0.25,
 		["Worn Dragonscale"] = 0.2,
 	},
+	[15196] = {
+		["Heavy Scorpid Scale"] = 0.5522385,
+		["Rugged Leather"] = 0.492537,
+		["Thick Hide"] = 0.034826,
+		["Thick Leather"] = 0.104478,
+	},
 	[16117] = {
 		["Rugged Hide"] = 0.043662,
 		["Rugged Leather"] = 0.792958,
@@ -3852,7 +3947,7 @@ ns.SkinningItemSkills = {
 	["Rugged Leather"] = 215,
 	["Ruined Leather Scraps"] = 1,
 	["Scorpid Scale"] = 205,
-	["Shadowcat Hide"] = 200,
+	["Shadowcat Hide"] = 190,
 	["Silithid Chitin"] = 285,
 	["Thick Hide"] = 185,
 	["Thick Leather"] = 180,

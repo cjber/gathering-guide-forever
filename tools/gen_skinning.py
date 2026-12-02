@@ -53,8 +53,10 @@ class Creature:
 
 @dataclass(frozen=True)
 class Spawn:
+    """One spawn point. entries: each skinnable creature it can hold, with the chance it holds that one."""
+
     zone: int
-    entry: int
+    entries: tuple[tuple[int, float], ...]
     north: float
     west: float
     min_level: int
@@ -63,12 +65,14 @@ class Spawn:
 
 @dataclass(frozen=True)
 class Cluster:
+    """count: expected skinnable creatures. creatures: each entry with its expected creatures."""
+
     x: float
     y: float
-    count: int
+    count: float
     min_level: int
     max_level: int
-    creatures: tuple[int, ...]
+    creatures: tuple[tuple[int, float], ...]
 
 
 def table_rows(table: str, dump: Path) -> Iterator[list[str]]:
@@ -164,24 +168,42 @@ def skinning_spawns(dump: Path, assignments: dict[int, list[Zone]]) -> tuple[lis
 
     The dump's creature_template columns are Entry, Name, SubName, MinLevel, MaxLevel, then SkinningLootId at 58;
     creature's are guid, id, map, spawnMask, position_x, position_y, then position_z. Both were read from the
-    dump's CREATE TABLE statements.
+    dump's CREATE TABLE statements. A creature row with id 0 spawns one of its creature_spawn_entry entries at
+    random (CMaNGOS mangos-classic 0b07a92, ObjectMgr::GetRandomCreatureEntry), so each skinnable entry there
+    counts with the chance 1 / (its number of entries).
     """
     creatures = {
         int(row[0]): Creature(int(row[3]), int(row[4])) for row in table_rows("creature_template", dump) if int(row[58])
     }
+    random_entries: dict[int, list[int]] = defaultdict(list)
+    for row in table_rows("creature_spawn_entry", dump):
+        random_entries[int(row[0])].append(int(row[1]))
     spawns: list[Spawn] = []
     unmapped = 0
     for row in table_rows("creature", dump):
-        entry, map_id = int(row[1]), int(row[2])
-        if map_id not in CONTINENTS or entry not in creatures:
+        guid, entry, map_id = int(row[0]), int(row[1]), int(row[2])
+        if map_id not in CONTINENTS:
+            continue
+        candidates = random_entries.get(guid, []) if entry == 0 else [entry]
+        entries = tuple((candidate, 1 / len(candidates)) for candidate in sorted(candidates) if candidate in creatures)
+        if not entries:
             continue
         north, west = float(row[4]), float(row[5])
         zone = zone_at(assignments, map_id, north, west)
         if zone is None:
             unmapped += 1
             continue
-        creature = creatures[entry]
-        spawns.append(Spawn(zone.ui_map, entry, north, west, creature.min_level, creature.max_level))
+        levels = [creatures[candidate] for candidate, _ in entries]
+        spawns.append(
+            Spawn(
+                zone.ui_map,
+                entries,
+                north,
+                west,
+                min(level.min_level for level in levels),
+                max(level.max_level for level in levels),
+            )
+        )
     return spawns, unmapped
 
 
@@ -200,7 +222,7 @@ def cluster_spawns(spawns: list[Spawn], zones_by_id: dict[int, Zone], radius: fl
 
     result: list[tuple[int, Cluster]] = []
     for (zone, _), group in sorted(groups.items()):
-        group.sort(key=lambda spawn: (spawn.north, spawn.west, spawn.entry))
+        group.sort(key=lambda spawn: (spawn.north, spawn.west, spawn.entries))
         parent = list(range(len(group)))
         cells: dict[tuple[int, int], list[int]] = defaultdict(list)
         for index, spawn in enumerate(group):
@@ -224,16 +246,20 @@ def cluster_spawns(spawns: list[Spawn], zones_by_id: dict[int, Zone], radius: fl
             members[find_root(parent, index)].append(spawn)
         for group_spawns in members.values():
             points = [map_position(zones_by_id[zone], spawn.north, spawn.west) for spawn in group_spawns]
+            expected: dict[int, float] = defaultdict(float)
+            for spawn in group_spawns:
+                for entry, chance in spawn.entries:
+                    expected[entry] += chance
             result.append(
                 (
                     zone,
                     Cluster(
                         x=sum(point[0] for point in points) / len(points),
                         y=sum(point[1] for point in points) / len(points),
-                        count=len(group_spawns),
+                        count=round(sum(expected.values()), 4),
                         min_level=min(spawn.min_level for spawn in group_spawns),
                         max_level=max(spawn.max_level for spawn in group_spawns),
-                        creatures=tuple(sorted({spawn.entry for spawn in group_spawns})),
+                        creatures=tuple((entry, round(expected[entry], 4)) for entry in sorted(expected)),
                     ),
                 )
             )
@@ -253,7 +279,8 @@ def render(clusters: list[tuple[int, Cluster]], unmapped: int) -> str:
         "-- so two spawns this close can be pulled from one spot) and one level band per skinning requirement",
         "-- from MaxLevel: 1 to level 10, (level - 10) x 10 to 20, then level x 5.",
         "-- Each row, positional to keep about 12,000 rows small in memory: x and y (cluster centre in normalised",
-        "-- map coordinates), spawn count, lowest and highest template level, then the creature entries.",
+        "-- map coordinates), expected skinnable creatures, lowest and highest template level, then each creature",
+        "-- entry followed by its expected creatures (a random spawn point counts each of its entries by chance).",
         "",
         "---@type string, GGNamespace",
         "local _, ns = ...",
@@ -269,14 +296,14 @@ def render(clusters: list[tuple[int, Cluster]], unmapped: int) -> str:
         zone_clusters.sort(key=lambda c: (c.min_level, c.max_level, c.x, c.y, c.count, c.creatures))
         for cluster in zone_clusters:
             line = (
-                f"\t\t{{ {cluster.x:.4f}, {cluster.y:.4f}, {cluster.count}, {cluster.min_level}, {cluster.max_level},"
+                f"\t\t{{ {cluster.x:.4f}, {cluster.y:.4f}, {cluster.count:g}, {cluster.min_level}, {cluster.max_level},"
             )
             # The closing " }," costs three characters; keep every line inside the 120-column limit luacheck checks.
-            for entry in cluster.creatures:
-                piece = f" {entry},"
+            for entry, expected in cluster.creatures:
+                piece = f" {entry}, {expected:g},"
                 if len(line) + len(piece) > 117:
                     lines.append(line)
-                    line = "\t\t\t" + str(entry) + ","
+                    line = "\t\t\t" + piece.lstrip()
                 else:
                     line += piece
             lines.append(line + " },")
@@ -321,7 +348,7 @@ def self_check() -> None:
         expect(skinning_band(level), skill, f"skinning band for level {level}")
 
     def make(north: float, west: float, entry: int = 1, low: int = 1, high: int = 2) -> Spawn:
-        return Spawn(1429, entry, north, west, low, high)
+        return Spawn(1429, ((entry, 1.0),), north, west, low, high)
 
     clusters = [cluster for _, cluster in cluster_spawns([make(0, 0), make(30, 0), make(100, 0)], {1429: zone}, 40)]
     expect(len(clusters), 2, "single linkage: 30 yards joins, 70 does not")
@@ -336,7 +363,10 @@ def self_check() -> None:
     expect(len(bands), 2, "different skinning bands stay apart")
     entries = cluster_spawns([make(0, 0, 7), make(10, 0, 7), make(20, 0, 3)], {1429: zone}, 40)
     expect(len(entries), 1, "one cluster holds several entries")
-    expect(entries[0][1].creatures, (3, 7), "creature entries are sorted and unique")
+    expect(entries[0][1].creatures, ((3, 1.0), (7, 2.0)), "creature entries are sorted with their counts")
+    random = Spawn(1429, ((3, 0.5),), 0, 0, 1, 2)
+    mixed = cluster_spawns([make(0, 0, 3), random], {1429: zone}, 40)[0][1]
+    expect((mixed.count, mixed.creatures), (1.5, ((3, 1.5),)), "a random spawn counts by its chance")
 
 
 def main() -> None:

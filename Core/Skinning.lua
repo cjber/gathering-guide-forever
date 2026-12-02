@@ -42,11 +42,10 @@ end
 function Skinning.Yields(node)
 	local row = ns.SkinningSpawns[node.uiMapID][node.nodeID]
 	local amounts = {}
-	-- The spawn table lists distinct entries without their individual counts.
-	local weight = row[3] / (#row - 5)
-	for i = 6, #row do
+	-- After the level range, each creature entry is followed by its expected creatures in the cluster.
+	for i = 6, #row - 1, 2 do
 		for item, perSkin in pairs(ns.SkinningYields[row[i]] or {}) do
-			amounts[item] = (amounts[item] or 0) + perSkin * weight
+			amounts[item] = (amounts[item] or 0) + perSkin * row[i + 1]
 		end
 	end
 	return amounts

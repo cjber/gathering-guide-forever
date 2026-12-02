@@ -51,7 +51,8 @@ local function Forecast()
 	end
 	local skills = ns.Skills.Learned()
 	local skip = ns.DB.skipNoSkillUp
-	local now = { progress.uiMapID, tostring(skip), ns.DB.respawnMinutes, tostring(ns.DB.denseLoops) }
+	local now =
+		{ progress.uiMapID, tostring(skip), ns.DB.respawnMinutes, ns.DB.skinningSeconds, tostring(ns.DB.denseLoops) }
 	for _, skill in ipairs(skills) do
 		now[#now + 1] = ("%s:%d:%d"):format(skill.kind, skill.rank, skill.max)
 	end

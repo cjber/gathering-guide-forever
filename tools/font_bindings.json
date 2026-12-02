@@ -554,7 +554,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "2367e508fc4d413048b33b7e44ea98b255d44375774fe9c4e81ffef250b63bb5",
+      "sha256": "0c6e7261c2630369ba3b5f9113cd8a7af5343bf43b3cd5c58ff2bd745e806816",
       "review": "In the pinned Blizzard ObjectiveTracker XML the module Header.Text inherits ObjectiveTrackerHeaderFont, and both a block's HeaderText and an objective line's Text inherit ObjectiveTrackerLineFont. LayoutContents and ForeverCore v1.17.5 TrackerSection.UpdateText only set text and colour. ForeverCore's TrackerHost swaps in its own chat-face font while another addon has shrunk the shared fonts below the game's minimum; that fallback is not covered. Zone, node and item names, coin strings and numbers are game data.",
       "bindings": [
         {
@@ -641,7 +641,7 @@
     },
     {
       "source": "Core/Skinning.lua",
-      "sha256": "e6310984731d9428adaeffe8bc2790b48b6a0e58da2e4e3f341f10ce1cdef33a",
+      "sha256": "1ca59aa3f1fa6feb9984171bfa5f01ece6443d5de0fcea5af09cabd99ce74b82",
       "review": "Skinning.Nodes supplies the level label to the panel node Name, the overview card Lines, the next-zone place Names and the tracker next-stop objective line. The panel widgets set their font once in Build and tint text in Fill. The tracker uses ObjectiveTrackerLineFont. Tooltip and route labels are outside these bound widgets.",
       "bindings": [
         {

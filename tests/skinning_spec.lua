@@ -17,8 +17,8 @@ local function Best()
 end
 H.Load(ns, "Core/Skinning.lua", "Data/SkinningYields.lua")
 ns.SkinningSpawns = {
-	[1] = { { 0.1, 0.5, 9, 14, 15, 1, 2 }, { 0.2, 0.5, 3, 14, 15, 3 }, { 0.3, 0.5, 40, 16, 16, 1 } },
-	[2] = { { 0.2, 0.5, 2, 14, 15, 1 } },
+	[1] = { { 0.1, 0.5, 9, 14, 15, 1, 6, 2, 3 }, { 0.2, 0.5, 3, 14, 15, 3, 3 }, { 0.3, 0.5, 40, 16, 16, 1, 40 } },
+	[2] = { { 0.2, 0.5, 2, 14, 15, 1, 2 } },
 }
 ns.SkinningYields = { [1] = { ["Light Leather"] = 1 }, [2] = { ["Light Leather"] = 0.5 } }
 ns.DB.respawnMinutes, ns.DB.skinningSeconds = 5, 30
@@ -74,8 +74,11 @@ local leather = ns.Planner.Items()["Light Leather"]
 assert(ns.ItemIDs["Light Leather"] == 2318 and leather.kind == "Skinning" and leather.required == 1)
 ns.Char.list = { { item = "Light Leather", need = 10 } }
 local farm = ns.Planner.ListZones(1)[1]
-assert(farm.uiMapID == 1 and farm.count == 1 and farm.found["Light Leather"] == 6.75)
-assert(farm.order[1].skins == 9 and farm.seconds == 540, "the cluster splits nine skins evenly over two entries")
+assert(
+	farm.uiMapID == 1 and farm.count == 1 and farm.found["Light Leather"] == 7.5,
+	"each entry counts its own creatures"
+)
+assert(farm.order[1].skins == 9 and farm.seconds == 540, "nine creatures take nine kill times")
 
 -- Use the real tour and adapter, with a recording Shortest Path API.
 local stops

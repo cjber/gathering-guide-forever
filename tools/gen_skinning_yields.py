@@ -70,12 +70,21 @@ def render(dump: Path, items: Path, sparse: Path) -> str:
     loot: dict[int, list[LootRow]] = defaultdict(list)
     references: dict[int, list[LootRow]] = defaultdict(list)
     creatures = {}
-    spawn_entries = set()
-    tables = ("creature", "creature_template", "skinning_loot_template", "reference_loot_template")
+    spawn_entries, random_guids, random_entries = set(), set(), defaultdict(set)
+    tables = (
+        "creature",
+        "creature_spawn_entry",
+        "creature_template",
+        "skinning_loot_template",
+        "reference_loot_template",
+    )
     for table, row in dump_rows(dump, tables):
         if table == "creature":
             if row[2] in ("0", "1"):
                 spawn_entries.add(int(row[1]))
+                random_guids.add(int(row[0]))
+        elif table == "creature_spawn_entry":
+            random_entries[int(row[0])].add(int(row[1]))
         elif table == "creature_template":
             if int(row[58]):
                 creatures[int(row[0])] = (skinning_band(int(row[4])), int(row[58]))
@@ -84,6 +93,9 @@ def render(dump: Path, items: Path, sparse: Path) -> str:
             target = loot if table == "skinning_loot_template" else references
             target[int(entry)].append((int(item), float(chance), int(group), int(low), int(high), int(condition)))
 
+    # A creature row with id 0 spawns one of its creature_spawn_entry entries.
+    for guid in random_guids & random_entries.keys():
+        spawn_entries |= random_entries[guid]
     yields = {
         entry: {item: amount for item, amount in expected_loot(rows, references).items() if item in names}
         for entry, rows in loot.items()
@@ -94,7 +106,6 @@ def render(dump: Path, items: Path, sparse: Path) -> str:
         "-- joins skinning_loot_template and reference_loot_template. Expected units per skin, by creature entry.",
         f"-- Trade Goods / Leather items and names from wago.tools Forever {ITEM_BUILD} Item and ItemSparse.",
         "-- Only unconditional loot is counted. Multiply mean stack by chance, including the loot group roll.",
-        "-- Clusters split their spawn count evenly across distinct entries because per-entry counts are absent.",
         "",
         "---@type string, GGNamespace",
         "local _, ns = ...",

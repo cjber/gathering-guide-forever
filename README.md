@@ -148,8 +148,8 @@ From a click handler, check for `GatheringGuideForever and GatheringGuideForever
   `{ ["Copper Ore"] = 20 }`. It opens the character's farm list, adds known items and raises existing
   counts when needed. It returns the number of entries added or raised and an alphabetically sorted
   list of unknown names.
-- `API.Rank(profession, targetSkill)` takes `"Mining"` or `"Herbalism"` and a whole skill goal from 1 to 300.
-  It opens that profession's zone ranking at the player's current skill and shows the goal and available
+- `API.Rank(profession, targetSkill)` takes `"Mining"`, `"Herbalism"` or `"Skinning"` and a whole skill goal
+  from 1 to 300. It opens that profession's zone ranking at the player's current skill and shows the goal and available
   time estimates. It returns `true` on success.
 
 Both calls return `false, "combat"` during combat or `false, "not-ready"` before character data is ready.
