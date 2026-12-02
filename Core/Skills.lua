@@ -7,6 +7,17 @@ end
 local Skills = {}
 ns.Skills = Skills
 
+-- CMaNGOS mangos-classic 0b07a92, SpellEffects.cpp:5002 (Spell::EffectSkinning).
+-- The planner shows the lowest learned rank as 1.
+function Skills.SkinningRequired(level)
+	if level <= 10 then
+		return 1
+	elseif level <= 20 then
+		return (level - 10) * 10
+	end
+	return level * 5
+end
+
 -- The highest a gathering skill goes, whatever the player has trained so far.
 Skills.MAX = 300
 

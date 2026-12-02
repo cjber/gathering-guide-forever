@@ -431,13 +431,18 @@ do
 	assert(not shorter.selected(), "shorter loops start off")
 	shorter.choose()
 	assert(shorter.selected() and after ~= ns.Planner.Key(ranks, true), "toggling shorter loops replans")
-	assert(refreshes == 2 and table.concat(changed, ",") == "respawnMinutes,denseLoops")
+	local skinning = menus["Time to kill and skin one creature"]
+	ns.DB.skinningSeconds = 30
+	assert(skinning[2].selected(30))
+	skinning[4].choose(60)
+	assert(ns.DB.skinningSeconds == 60 and skinning[4].selected(60))
+	assert(refreshes == 3 and table.concat(changed, ",") == "respawnMinutes,denseLoops,skinningSeconds")
 end
 
 -- Fishing is visible without GatherMate2 and its zone cards cannot start or open a tour.
 do
 	H.Load(ns, "Data/FishingLevels.lua")
-	ns.Kinds[3] = { kind = "Fishing", line = 356, label = "Fishing" }
+	ns.Kinds[3] = { kind = "Fishing", line = 356, label = "Fishing", farmOnly = true }
 	ns.KIND_ATLAS.Fishing = 136245
 	skills[186], skills[356] = nil, { 60, 75 }
 	ns.GatherMate.Available = function()

@@ -44,6 +44,10 @@ local function Pin()
 	function pin.CreateTexture()
 		local t = {}
 		function t.SetAllPoints() end
+		function t.ClearAllPoints() end
+		function t:SetPoint(point)
+			self.anchor = point
+		end
 		function t:SetTexture(path)
 			self.path = path
 		end
@@ -258,6 +262,18 @@ assert(Tip(Draw(nil)[1]) == "Peacebloom; Copper Vein; Poor Copper Vein", "the tw
 ns.DB.iconStyle, reach = "blizzard", 0
 assert(Art(Draw(nil)[3], "Poor Copper Vein"), "with no item icon the smaller vein still wears its own art")
 ns.DB.iconStyle = "gathering"
+
+-- A creature cluster always wears the native skinning atlas, even with GatherMate2 icons selected.
+ns.KIND_ATLAS = { Skinning = "worldquest-icon-skinning" }
+ns.Fit = function(texture, atlas, width, height)
+	texture.atlas, texture.width, texture.height = atlas, width, height
+end
+ns.DB.iconStyle = "gathermate"
+acquired = {}
+Loop.Preview({ uiMapID = 7, order = { { x = 0.2, y = 0.4, kind = "Skinning", name = "Level 14-15", skins = 3 } } })
+local pin = acquired[1]
+assert(pin.Texture.atlas == "worldquest-icon-skinning" and pin.Texture.anchor == "CENTER")
+assert(pin.Texture.width == pin.width and pin.Texture.height == pin.height)
 
 -- A zone on another map, or the setting off, draws nothing.
 acquired, tour = {}, nil

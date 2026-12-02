@@ -32,7 +32,6 @@ function NodePin:OnLoad()
 	-- Without a level type the pin sits under the map's explored-area art and shows only over unexplored ground.
 	self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
 	self.Texture = self:CreateTexture(nil, "ARTWORK")
-	self.Texture:SetAllPoints()
 end
 function NodePin:OnAcquired(node, state, steps, total)
 	self.members, self.steps, self.total = node.members, steps, total
@@ -40,6 +39,14 @@ function NodePin:OnAcquired(node, state, steps, total)
 	self:SetSize(size, size)
 	self:SetAlpha(ALPHA[state])
 	local first = node.members[1]
+	self.Texture:ClearAllPoints()
+	if first.skins then
+		self.Texture:SetPoint("CENTER")
+		ns.Fit(self.Texture, ns.KIND_ATLAS.Skinning, size, size)
+		self:SetPosition(node.x, node.y)
+		return
+	end
+	self.Texture:SetAllPoints()
 	local texture, inset = ns.GatherMate.Icon(ns.DB.iconStyle, first.name, first.kind, first.nodeID)
 	-- A node the style has no picture for wears this addon's.
 	if not texture then

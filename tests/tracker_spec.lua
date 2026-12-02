@@ -347,4 +347,16 @@ ns.Tracker.Refresh()
 assert(#ns.Tracker.Blocks() == 0 and #tickers == made, "no tour, no ticker")
 ns.Session.End()
 
+-- A Skinning waypoint describes an area to pull from, with the normal distance and colour.
+ns.KindByName.Skinning = { kind = "Skinning", line = 393, label = "Skinning" }
+ns.KIND_ATLAS.Skinning = "worldquest-icon-skinning"
+ns.DB.showTracker, touring = true, true
+player = { map = 0, x = 0, y = 0 }
+progress.next = { name = "Level 14-15", kind = "Skinning", skins = 3, required = 50, world = 0, wx = 30, wy = 40 }
+C_SkillInfo.GetSkillLineInfoByID = function()
+	return { skillLevel = 50, maxSkillLevel = 75 }
+end
+local pull = Rows(ns.Tracker.Blocks())[1]
+assert(pull == "<worldquest-icon-skinning 13> Pull here: |cffff8040Level 14-15|r  50 yd", pull)
+
 print("tracker_spec ok")

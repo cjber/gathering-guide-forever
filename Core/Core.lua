@@ -21,11 +21,16 @@ end
 ns.Kinds = {
 	{ kind = "Mining", line = 186, label = L["Mining"] },
 	{ kind = "Herb Gathering", line = 182, label = L["Herbalism"] },
-	{ kind = "Fishing", line = 356, label = L["Fishing"] },
+	{ kind = "Fishing", line = 356, label = L["Fishing"], farmOnly = true },
+	{ kind = "Skinning", line = 393, label = L["Skinning"], source = "Skinning" },
 }
 -- Tracking art by GatherMate2 kind. Fishing uses the client's Fishing spell icon (spell 7620).
-ns.KIND_ATLAS =
-	{ ["Mining"] = "Professions_Tracking_Ore", ["Herb Gathering"] = "Professions_Tracking_Herb", Fishing = 136245 }
+ns.KIND_ATLAS = {
+	["Mining"] = "Professions_Tracking_Ore",
+	["Herb Gathering"] = "Professions_Tracking_Herb",
+	Fishing = 136245,
+	Skinning = "worldquest-icon-skinning",
+}
 ns.KindByName = {}
 for _, k in ipairs(ns.Kinds) do
 	ns.KindByName[k.kind] = k
@@ -60,6 +65,8 @@ ns.defaults = {
 	-- Assumed from the middle of player reports, since no Forever measurement is available.
 	-- This only floors the estimated time for a lap.
 	respawnMinutes = 10,
+	-- Allow 25 seconds for the kill and loot and 5 to skin. Combat pace varies, so the player can adjust it.
+	skinningSeconds = 30,
 	denseLoops = false,
 	skipNoSkillUp = true,
 	loopOnMap = true,

@@ -67,7 +67,10 @@ assert(mining.name == "overview" and mining.goal.kind == "Mining" and mining.goa
 assert(api.Rank("Herbalism", 200))
 local _, herbs = ns.Panel.State()
 assert(herbs.name == "overview" and herbs.goal.kind == "Herb Gathering" and herbs.goal.target == 200)
-assert(selected == 3)
+assert(api.Rank("Skinning", 225))
+local _, skinning = ns.Panel.State()
+assert(skinning.name == "overview" and skinning.goal.kind == "Skinning" and skinning.goal.target == 225)
+assert(selected == 4)
 
 combat = true
 Refused("combat", api.Farm, { ["Copper Ore"] = 18, ["Gold Ore"] = 2 })

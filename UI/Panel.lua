@@ -233,7 +233,7 @@ local function ListCard(listRows, refresh)
 		type = "card",
 		icon = ns.KIND_ATLAS["Herb Gathering"],
 		title = L["Farm for a list"],
-		lines = { L["Search for an herb, ore or fish to add it."] },
+		lines = { L["Search for an item to add it."] },
 		onClick = Open({ name = "list" }, refresh),
 	}
 	local first = listRows[1]
@@ -318,7 +318,7 @@ local function BestZones(out, ranks, refresh, goal)
 	end
 	header.count = tostring(ranking.total)
 	if ranking.total == 0 then
-		NoZones(out, ranks, L["No zone in your GatherMate2 data can raise your skill."])
+		NoZones(out, ranks, L["No zone can raise your skill."])
 		return
 	end
 	local zones, pending = ranking.zones, nil
@@ -435,9 +435,9 @@ function Panel.OverviewSpecs(refresh)
 	}
 	local gatherMate = ns.GatherMate.Available()
 	if not gatherMate then
-		out[#out + 1] =
-			{ type = "text", text = L["GatherMate2 supplies the node locations. Install it to plan a tour."] }
-	elseif not ns.Navigation.Available() then
+		out[#out + 1] = { type = "text", text = L["Install GatherMate2 for herbs, ore and fishing pools."] }
+	end
+	if not ns.Navigation.Available() then
 		out[#out + 1] = {
 			type = "text",
 			text = L["Update Shortest Path Forever to start a tour. You can still plan one here."],
@@ -457,8 +457,9 @@ function Panel.OverviewSpecs(refresh)
 	local fishing = ranks.Fishing
 	ranks.Fishing = nil
 	local gathering = next(ranks) ~= nil
-	if view.query and view.query ~= "" and (fishing or gathering and gatherMate) then
-		if gathering and gatherMate then
+	local canTour = ranks.Skinning or gatherMate
+	if view.query and view.query ~= "" and (fishing or gathering and canTour) then
+		if gathering and canTour then
 			SearchResults(out, ranks, refresh)
 		end
 		if fishing then
@@ -466,7 +467,7 @@ function Panel.OverviewSpecs(refresh)
 		end
 		return out
 	end
-	if not gatherMate and not fishing then
+	if not canTour and not fishing then
 		return out
 	end
 	local last, listRows = ns.Char.last, ns.Planner.ListRows()
@@ -479,7 +480,7 @@ function Panel.OverviewSpecs(refresh)
 			out[#out + 1] = ListCard(listRows, refresh)
 		end
 	end
-	if gathering and gatherMate then
+	if gathering and canTour then
 		BestZones(out, ranks, refresh, goal)
 	end
 	if fishing then
@@ -487,7 +488,7 @@ function Panel.OverviewSpecs(refresh)
 	elseif not gathering then
 		out[#out + 1] = {
 			type = "text",
-			text = L["Learn Mining, Herbalism or Fishing to see zones for your skill."],
+			text = L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."],
 			ends = true,
 		}
 	end
@@ -537,7 +538,7 @@ end
 local function GoalLines(zone, skills)
 	local goals, lines = ns.Planner.Goals(zone, skills), {}
 	local first, second = goals[1], goals[2]
-	if second and first.skill.max == second.skill.max then
+	if #goals == 2 and second and first.skill.max == second.skill.max then
 		local minutes = ns.Planner.Minutes(math.max(first.seconds, second.seconds))
 		lines[1] = string.format(L["Both skills to %d in about %d min"], first.skill.max, minutes)
 	else
@@ -560,11 +561,14 @@ end
 local function RatedAt(ranks)
 	local values = {}
 	for _, k in ipairs(ns.Kinds) do
-		if k.kind ~= "Fishing" then
-			values[#values + 1] = ranks[k.kind]
+		local rank = ranks[k.kind]
+		if rank and not k.farmOnly and rank ~= values[1] and rank ~= values[2] then
+			values[#values + 1] = rank
 		end
 	end
-	if values[2] and values[2] ~= values[1] then
+	if values[3] then
+		return string.format(L["per 10 min at %d, %d and %d"], values[1], values[2], values[3])
+	elseif values[2] then
 		return string.format(L["per 10 min at %d and %d"], values[1], values[2])
 	end
 	return string.format(L["per 10 min at %d"], values[1])
@@ -758,7 +762,7 @@ function Panel.ListSpecs(refresh)
 	local missing = {}
 	for _, row in ipairs(listRows) do
 		local def = items[row.item]
-		local required = def.kind == "Fishing" and 1 or LowestSkill(def.nodes)
+		local required = def.required or LowestSkill(def.nodes)
 		local locked = (ranks[def.kind] or 0) < required
 		if row.have < row.need then
 			missing[#missing + 1] = row.item .. (row.need - row.have)
@@ -804,7 +808,7 @@ function Panel.ListSpecs(refresh)
 		}
 	end
 	if #listRows == 0 then
-		out[#out + 1] = { type = "text", text = L["Search for an herb, ore or fish to add it."] }
+		out[#out + 1] = { type = "text", text = L["Search for an item to add it."] }
 		return out
 	end
 	if #missing == 0 then
@@ -827,7 +831,7 @@ function Panel.ListSpecs(refresh)
 				break
 			end
 		end
-		local reason = L["No zone in your GatherMate2 data has anything on your list that your skill can gather."]
+		local reason = L["No zone has anything on your list that you can gather at your skill."]
 		if fish then
 			out[#out + 1] = { type = "text", text = reason }
 			out[#out + 1] = { type = "text", text = L["Fish a pool to record it in GatherMate2."] }
@@ -1435,7 +1439,8 @@ local function PlaceSearch(searchRow)
 	local box, page = assert(search), assert(panel)
 	local home = view.name == "overview"
 	local ranks = ns.Skills.Ranks()
-	local zones = home and (ranks.Fishing ~= nil or ns.GatherMate.Available() and next(ranks) ~= nil)
+	local zones = home
+		and (ranks.Fishing ~= nil or ranks.Skinning ~= nil or ns.GatherMate.Available() and next(ranks) ~= nil)
 	local typing = box:HasFocus()
 	box:SetShown(zones or searchRow ~= nil)
 	box.Instructions:SetText(home and L["Search zones"] or L["Add an item"])
@@ -1571,6 +1576,17 @@ function Panel.OpenSettings(owner)
 				ns.Tour.OnSettingChanged("respawnMinutes")
 				Panel.Refresh()
 			end, minutes)
+		end
+		local skinning = root:CreateButton(L["Time to kill and skin one creature"])
+		-- menu-scroll-ok: four fixed times
+		for _, seconds in ipairs(ns.SettingsModule.skinningChoices) do
+			skinning:CreateRadio(L["%d seconds"]:format(seconds), function(value)
+				return ns.DB.skinningSeconds == value
+			end, function(value)
+				ns.DB.skinningSeconds = value
+				ns.Tour.OnSettingChanged("skinningSeconds")
+				Panel.Refresh()
+			end, seconds)
 		end
 		local icons = root:CreateButton(L["Node icons"])
 		Tip(icons, ICONS_TIP)

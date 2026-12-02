@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Gathering Guide Forever is a WoW: Forever addon (Interface 16001) for Mining and Herbalism. It picks the best zones for
-the player's skills, tours a zone's gathering nodes along a loop and farms for a shopping list. It runs on
-ForeverCore and Shortest Path Forever (the pathing engine it drives through the public API), and reads GatherMate2's
+Gathering Guide Forever is a WoW: Forever addon (Interface 16001) for Mining, Herbalism, Skinning and Fishing. It
+picks the best zones for the player's skills, tours a zone's gathering nodes along a loop and farms for a shopping
+list. It runs on ForeverCore and Shortest Path Forever (the pathing engine it drives through the public API), and reads GatherMate2's
 node database when installed. Shortest Path Forever is the only addon this one asks for walking directions.
 
 ## Commands
@@ -50,3 +50,5 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
 
 - WFA-28: Fishing area levels and pool loot come from CMaNGOS classic-db, joined to Forever client tables and
   GatherMate2 pool IDs by `tools/gen_fishing.py`. Pool locations come only from GatherMate2 player records.
+  Skinning uses Classic spawn positions and loot from CMaNGOS classic-db, joined to Forever maps and items by
+  `tools/gen_skinning.py` and `tools/gen_skinning_yields.py`.

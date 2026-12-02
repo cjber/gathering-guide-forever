@@ -49,4 +49,10 @@ assert(Skills.FishingSteps(300) == 6 and Skills.FishingSteps(301) == 9)
 assert(Skills.FishingGain(74, 75) == 1 and Skills.FishingGain(75, 75) == 0)
 assert(math.abs(Skills.FishingGain(88, 150) - 2 / 3) < 1e-9)
 
+-- The transition levels and the shared colour rule for a creature's requirement.
+for level, required in pairs({ [1] = 1, [10] = 1, [11] = 10, [19] = 90, [20] = 100, [21] = 105, [60] = 300 }) do
+	assert(Skills.SkinningRequired(level) == required, ("skinning requirement at level %d"):format(level))
+end
+Expect(130, Skills.SkinningRequired(21), 0.75, "yellow")
+
 print("skills_spec ok")

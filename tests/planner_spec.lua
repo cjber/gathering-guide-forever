@@ -66,18 +66,25 @@ assert(value == 42 and failed == 1, "a finished plan is delivered")
 -- A lap is never shorter than a respawn, so a one-node zone cannot beat a real loop, and the trip there counts.
 ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE = 7, 5
 ns.DB.respawnMinutes = 5
-assert(ns.Planner.Seconds(0, 1) == 300, "a five-minute setting floors a short lap at 300 seconds")
+assert(ns.Planner.Seconds(0, { { required = 1 } }) == 300, "a five-minute setting floors a short lap at 300 seconds")
 ns.DB.respawnMinutes = 30
-assert(ns.Planner.Seconds(0, 1) == 1800, "a thirty-minute setting floors a short lap at 1800 seconds")
+assert(
+	ns.Planner.Seconds(0, { { required = 1 } }) == 1800,
+	"a thirty-minute setting floors a short lap at 1800 seconds"
+)
 ns.DB.respawnMinutes = 10
 local R = 600
-assert(ns.Planner.Seconds(0, 1) == R, "one node still takes a respawn")
-local single = ns.Planner.Rate(1, ns.Planner.Seconds(0, 1), 0)
-local loop = ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 0)
+assert(ns.Planner.Seconds(0, { { required = 1 } }) == R, "one node still takes a respawn")
+local single = ns.Planner.Rate(1, ns.Planner.Seconds(0, { { required = 1 } }), 0)
+local ore = {}
+for i = 1, 20 do
+	ore[i] = { required = 1 }
+end
+local loop = ns.Planner.Rate(20, ns.Planner.Seconds(2800, ore), 0)
 assert(loop > single * 10, "a real loop beats a one-node zone")
-assert(ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 1320) < loop, "travel lowers the rate")
+assert(ns.Planner.Rate(20, ns.Planner.Seconds(2800, ore), 1320) < loop, "travel lowers the rate")
 assert(
-	ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 3000) < ns.Planner.Rate(10, ns.Planner.Seconds(1400, 10), 0),
+	ns.Planner.Rate(20, ns.Planner.Seconds(2800, ore), 3000) < ns.Planner.Rate(10, ns.Planner.Seconds(1400, ore), 0),
 	"a far zone loses to a near one of similar yield"
 )
 
@@ -604,7 +611,7 @@ end
 do
 	local fish = H.Namespace()
 	fish.DB.respawnMinutes, fish.WALK_YARDS_PER_SECOND, fish.SECONDS_PER_NODE = 10, 7, 5
-	fish.Kinds = { { kind = "Fishing", line = 356 }, { kind = "Mining", line = 186 } }
+	fish.Kinds = { { kind = "Fishing", line = 356, farmOnly = true }, { kind = "Mining", line = 186 } }
 	fish.NodeYields, fish.SmallNodes = {}, {}
 	H.Load(
 		fish,

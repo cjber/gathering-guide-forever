@@ -14,6 +14,7 @@
 ---@field world number?
 ---@field line number?
 ---@field required number?
+---@field skins number? creatures in a skinning cluster
 
 ---@alias GGWalkCosts table<number, table<number, number|false>> walking yards between two positions, lower first
 
@@ -33,6 +34,7 @@
 ---@field [string] any
 ---@field respawnMinutes number
 ---@field denseLoops boolean
+---@field skinningSeconds number
 
 ---@class GGWalk a walking order being worked out
 ---@field signature string
@@ -75,6 +77,9 @@
 ---@field FishingLevels table<number, table<number, number>>
 ---@field FishingPools table<number, {name: string, catches: number, fish: table<string, number>}>
 ---@field FishItemIDs table<string, number>
+---@field SkinningSpawns table<number, number[][]>
+---@field SkinningYields table<number, table<string, number>>
+---@field SkinningItemSkills table<string, number>
 ---@field SmallNodes table<number, GGSmallNode> by GatherMate2 node ID
 
 ---@class GGPanelGoal

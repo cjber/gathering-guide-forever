@@ -20,11 +20,14 @@ FOREVER_YIELDS = {
 }
 
 
-def dump_rows(path):
-    """Read the two INSERT layouts from the pinned dump."""
+def dump_rows(
+    path: Path,
+    tables: tuple[str, ...] = ("gameobject_template", "gameobject_loot_template", "reference_loot_template"),
+):
+    """Read rows of the selected tables from the pinned dump."""
     with gzip.open(path, "rt", encoding="utf-8") as dump:
         for line in dump:
-            for table in ("gameobject_template", "gameobject_loot_template", "reference_loot_template"):
+            for table in tables:
                 prefix = f"INSERT INTO `{table}` VALUES "
                 if line.startswith(prefix):
                     for row in SQL_ROW.finditer(line[len(prefix) :]):

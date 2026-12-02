@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "568b0def171d7823c60e31226d5573788a0f59a5ad8871d340ca7419d6df2098",
+      "sha256": "4c6bb9b7064f245f8a63cd7ac638c7ec41e30b30c352a6b3fc6dc8b83f6fce25",
       "review": "Checked every view spec against the RowTypes Build and Fill functions: each row font string is created with one FontObject and later only changes colour, so the heading, header, card, node, item, place, zone, more, check and text rows keep the fonts listed. SearchBoxTemplate draws Instructions with GameFontDisableSmall (InputBoxInstructionsTemplate in the pinned Blizzard InputBoxTemplates.xml). SharedButtonSmallTemplate declares the footer button's normal, highlight and disabled FontObjects in the pinned ThreeSliceButtonTemplate.xml. Skill labels substituted into these formats are bound under Core/Core.lua. Zone, node and item names, numbers, level ranges, user input, tooltips and the ForeverCore settings menu are excluded.",
       "bindings": [
         {
@@ -114,7 +114,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.card Lines",
-          "phrase": "Search for an herb, ore or fish to add it."
+          "phrase": "Search for an item to add it."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -274,12 +274,12 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "No zone in your GatherMate2 data can raise your skill."
+          "phrase": "No zone can raise your skill."
         },
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "GatherMate2 supplies the node locations. Install it to plan a tour."
+          "phrase": "Install GatherMate2 for herbs, ore and fishing pools."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -289,7 +289,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "Learn Mining, Herbalism or Fishing to see zones for your skill."
+          "phrase": "Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -299,7 +299,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "Search for an herb, ore or fish to add it."
+          "phrase": "Search for an item to add it."
         },
         {
           "font": "GameFontHighlightSmall",
@@ -309,7 +309,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
-          "phrase": "No zone in your GatherMate2 data has anything on your list that your skill can gather."
+          "phrase": "No zone has anything on your list that you can gather at your skill."
         },
         {
           "font": "GameFontDisableSmall",
@@ -420,12 +420,17 @@
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
           "phrase": "Fish a pool to record it in GatherMate2."
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.header Trailing",
+          "phrase": "per 10 min at %d, %d and %d"
         }
       ]
     },
     {
       "source": "Core/Core.lua",
-      "sha256": "36f006348baccd9e1824ff7b02f2a9b67ccd9e0bf49b54487e84602b17ca1146",
+      "sha256": "b8293af22a06ba3e288f93c81bc7317d6e610fb7bc234783f45ba61b580e856b",
       "review": "The Kinds labels reach the panel's heading skill line and zone card goal lines (UI/Panel.lua, GameFontHighlightSmall) and the tracker's skill lines and onward line (UI/Tracker.lua, default objective lines with ObjectiveTrackerLineFont). ns.Markup returns only icon markup. ReportTitle configures the ForeverCore v1.17.5 report window, whose SetTitle writes the Blizzard PortraitFrameTemplate TitleText with GameFontNormal.",
       "bindings": [
         {
@@ -472,12 +477,27 @@
           "font": "ObjectiveTrackerLineFont",
           "widget": "Tracker objective line Text",
           "phrase": "Fishing"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "Panel heading Sub skill line",
+          "phrase": "Skinning"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "Panel card goal Lines",
+          "phrase": "Skinning"
+        },
+        {
+          "font": "ObjectiveTrackerLineFont",
+          "widget": "Tracker objective line Text",
+          "phrase": "Skinning"
         }
       ]
     },
     {
       "source": "Journey/Tour.lua",
-      "sha256": "ff6016d0d0d16517178124ca6586899718ab4634fbef50fc85a86a5bd997b695",
+      "sha256": "aeeb2edc9d68243990d431ac9d127210d90fcd17cb717b8bf886e6654744de0a",
       "review": "Tour.Reason feeds the GameFontDisableSmall footerText on a failed tour start (UI/Panel.lua) and the status objective line Tracker.Blocks adds while a tour is not running, in ObjectiveTrackerLineFont. Neither caller changes the font after setting the text. Tour.Describe goes only to the report text.",
       "bindings": [
         {
@@ -534,7 +554,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "81f084625b4f0fb7dbdb4c820f2f0a7c46945397b2f4f4d0b7b316271ad5036f",
+      "sha256": "2367e508fc4d413048b33b7e44ea98b255d44375774fe9c4e81ffef250b63bb5",
       "review": "In the pinned Blizzard ObjectiveTracker XML the module Header.Text inherits ObjectiveTrackerHeaderFont, and both a block's HeaderText and an objective line's Text inherit ObjectiveTrackerLineFont. LayoutContents and ForeverCore v1.17.5 TrackerSection.UpdateText only set text and colour. ForeverCore's TrackerHost swaps in its own chat-face font while another addon has shrunk the shared fonts below the game's minimum; that fallback is not covered. Zone, node and item names, coin strings and numbers are game data.",
       "bindings": [
         {
@@ -611,6 +631,38 @@
           "font": "ObjectiveTrackerLineFont",
           "widget": "ObjectiveTracker default objective line Text",
           "literal": " / "
+        },
+        {
+          "font": "ObjectiveTrackerLineFont",
+          "widget": "ObjectiveTracker default objective line Text",
+          "phrase": "Pull here: %s"
+        }
+      ]
+    },
+    {
+      "source": "Core/Skinning.lua",
+      "sha256": "e6310984731d9428adaeffe8bc2790b48b6a0e58da2e4e3f341f10ce1cdef33a",
+      "review": "Skinning.Nodes supplies the level label to the panel node Name, the overview card Lines, the next-zone place Names and the tracker next-stop objective line. The panel widgets set their font once in Build and tint text in Fill. The tracker uses ObjectiveTrackerLineFont. Tooltip and route labels are outside these bound widgets.",
+      "bindings": [
+        {
+          "font": "GameFontHighlight",
+          "widget": "RowTypes.node Name",
+          "phrase": "Level %s"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.place Names",
+          "phrase": "Level %s"
+        },
+        {
+          "font": "ObjectiveTrackerLineFont",
+          "widget": "ObjectiveTracker default objective line Text",
+          "phrase": "Level %s"
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.card Lines",
+          "phrase": "Level %s"
         }
       ]
     }

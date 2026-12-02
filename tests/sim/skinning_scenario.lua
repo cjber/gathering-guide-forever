@@ -1,0 +1,82 @@
+-- luacheck: read globals scenario
+local core = os.getenv("FOREVER_CORE") or "../forever-core"
+
+scenario("skinning ranks bundled spawns and starts a tour", { addons = { { core, "ForeverCore" } } }, function(sim)
+	sim:login()
+	local G = sim.G
+	-- Keep the assertions independent of the host CPU speed. The planner specs exercise its frame budget.
+	G.debugprofilestop = function()
+		return 0
+	end
+	G.C_Item.GetItemCount = function()
+		return 0
+	end
+	G.C_SkillInfo.GetSkillLineInfoByID = function(line)
+		if line == 393 then
+			return { skillLevel = 1, maxSkillLevel = 75 }
+		end
+	end
+	-- The simulator places the shipped Elwynn Forest clusters on the continent.
+	sim.world.maps[1429] = { name = "Elwynn Forest", parent = 1415, mapType = 3 }
+	G.C_Map.GetWorldPosFromMapPos = function(map, pos)
+		if map == 1429 then
+			local x, y = pos:GetXY()
+			return 0, G.CreateVector2D(x * 1000, y * 1000)
+		end
+	end
+	local route
+	G.ShortestPathForever = {
+		API = {
+			version = 2,
+			minor = 14,
+			NavigateRoute = function(_, stops, options)
+				assert(options.policy == "walking" and options.loop)
+				route = stops
+				return true
+			end,
+			ObserveStops = function()
+				return function() end
+			end,
+			JourneyState = function()
+				return {}
+			end,
+			Estimate = function()
+				return 0
+			end,
+		},
+	}
+	local function find(parent, match)
+		for _, child in ipairs({ parent:GetChildren() }) do
+			if child:IsShown() then
+				if match(child) then
+					return child
+				end
+				local found = find(child, match)
+				if found then
+					return found
+				end
+			end
+		end
+	end
+	sim:slash("/gathering")
+	sim:advance(3)
+	local panel = assert(G.GatheringGuideForeverPanel)
+	local zone = assert(
+		find(panel, function(frame)
+			return frame.Lines and frame.Title and frame.Title:GetText() == "Elwynn Forest"
+		end),
+		"rank a Skinning zone without GatherMate2"
+	)
+	sim:click(zone)
+	sim:advance(3)
+	assert(route and #route > 1 and route[1].title:find("Level ", 1, true) == 1)
+	local tracker = assert(G.GatheringGuideForeverObjectiveTracker)
+	local function pullLine(frame)
+		for _, region in ipairs({ frame:GetRegions() }) do
+			if region.GetText and (region:GetText() or ""):find("Pull here: ", 1, true) then
+				return true
+			end
+		end
+	end
+	assert(pullLine(tracker) or find(tracker, pullLine), "show the pull instruction in the objective tracker")
+end)

@@ -4,7 +4,7 @@ if ns.broken then
 	return
 end
 
-local KINDS = { Mining = "Mining", Herbalism = "Herb Gathering" }
+local KINDS = { Mining = "Mining", Herbalism = "Herb Gathering", Skinning = "Skinning" }
 
 ---@param items table<string, integer>
 ---@return integer|false changed

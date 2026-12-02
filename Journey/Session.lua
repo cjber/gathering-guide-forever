@@ -85,9 +85,17 @@ function Session.Wanted(plan)
 		end
 		return wanted
 	end
-	local present = {}
+	local present, leather = {}, {}
 	for _, node in ipairs(plan.order) do
 		present[node.name] = true
+		if node.skins then
+			for item in pairs(ns.Skinning.Yields(node)) do
+				leather[item] = true
+			end
+		end
+	end
+	for item in pairs(leather) do
+		wanted[#wanted + 1] = { item = item }
 	end
 	for item, def in pairs(ns.Planner.Items()) do
 		for _, node in ipairs(def.nodes) do

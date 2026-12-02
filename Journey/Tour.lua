@@ -311,7 +311,13 @@ function Tour.OnSettingChanged(key)
 		if Submit() then
 			Notify()
 		end
-	elseif key == "loopOnMap" or key == "showTracker" or key == "respawnMinutes" or key == "denseLoops" then
+	elseif
+		key == "loopOnMap"
+		or key == "showTracker"
+		or key == "respawnMinutes"
+		or key == "skinningSeconds"
+		or key == "denseLoops"
+	then
 		Notify()
 	end
 end
