@@ -5,7 +5,7 @@ if ns.broken then
 end
 
 -- The loop through a set of nodes: nearest neighbour from the lowest identity, then 2-opt and Or-opt moves, each
--- joining a node to one of its nearest neighbours. Then try swapping sections to escape the local optimum.
+-- joining a node to one of its nearest neighbours. Rescan the loop and try swapping sections to escape local optima.
 -- Distances are straight world yards unless the caller measures them another way, the same both ways round. A tour
 -- rotates the resulting loop to start at the node nearest the player.
 local Order = {}
@@ -181,30 +181,34 @@ local function Loop(count, d, sliceTick, initial)
 		return false
 	end
 
-	-- Takes the run of length points from first and puts it between u and the point after it, from its end head.
-	local function move(first, length, u, head)
-		local run, moved = {}, {}
-		for i = 0, length - 1 do
-			run[i + 1] = along(first, i)
-			moved[run[i + 1]] = true
+	-- Relocate a run by shifting the shorter of the two stretches between it and its destination.
+	local function move(first, length, after, head)
+		local start = pos[first] - 1
+		local forward = (pos[after] - pos[first]) % count - length + 1
+		local backward = count - length - forward
+		local run = {}
+		for i = 1, length do
+			local offset = head == first and i - 1 or length - i
+			run[i] = order[(start + offset) % count + 1]
 		end
-		local result = {}
-		local current = along(first, length)
-		for _ = 1, count - length do
-			result[#result + 1] = current
-			if current == u then
-				for i = 1, length do
-					result[#result + 1] = run[head == first and i or length - i + 1]
-				end
+		local function put(offset, a)
+			local index = (start + offset) % count + 1
+			order[index], pos[a] = a, index
+			tick()
+		end
+		local destination = forward
+		if forward <= backward then
+			for i = 0, forward - 1 do
+				put(i, order[(start + i + length) % count + 1])
 			end
-			repeat
-				current = along(current, 1)
-				tick()
-			until not moved[current]
+		else
+			for i = -1, -backward, -1 do
+				put(i + length, order[(start + i) % count + 1])
+			end
+			destination = -backward
 		end
-		order = result
-		for i, a in ipairs(order) do
-			pos[a] = i
+		for i, a in ipairs(run) do
+			put(destination + i - 1, a)
 		end
 	end
 
@@ -244,7 +248,8 @@ local function Loop(count, d, sliceTick, initial)
 	end
 
 	-- A queue visit can scan both sides and both run orientations, then move at most count points.
-	local visitWork = 2 * NEIGHBOURS * (SEGMENT + 1) + count
+	local scanWork = 2 * NEIGHBOURS * (SEGMENT + 1)
+	local visitWork = scanWork + count
 	local function improve(limit)
 		local index = 1
 		while queue[index] and work + visitWork <= limit do
@@ -266,7 +271,7 @@ local function Loop(count, d, sliceTick, initial)
 	for _, a in ipairs(order) do
 		wake(a)
 	end
-	improve(math.huge)
+	improve(work + scanWork * count + visitWork)
 	if count < 8 then
 		return order
 	end
@@ -310,12 +315,19 @@ local function Loop(count, d, sliceTick, initial)
 	end
 
 	local best, bestYards = order, length()
-	-- Keep extra work linear so retries do not dominate large zones, and cap the number of cheap retries.
-	local limit = work + 320 * count
-	for _ = 1, 16 do
-		if work + 2 * count + visitWork > limit then
-			break
+	-- Budget four candidate sweeps. This covers rescans, kicks and relocations and scales with the number of stops.
+	local limit = work + 4 * scanWork * count
+	-- Neighbours of the touched points can gain new moves without any of their own edges changing.
+	local function rescan()
+		for _, a in ipairs(order) do
+			wake(a)
+			tick()
 		end
+		improve(limit - count)
+		best, bestYards = order, length()
+	end
+	rescan()
+	while work + 2 * count + visitWork <= limit do
 		kick(best)
 		if not improve(limit - count) then
 			break
@@ -323,6 +335,9 @@ local function Loop(count, d, sliceTick, initial)
 		local yards = length()
 		if yards < bestYards - EPSILON then
 			best, bestYards = order, yards
+			if work + 2 * count + visitWork <= limit then
+				rescan()
+			end
 		end
 	end
 	return best
