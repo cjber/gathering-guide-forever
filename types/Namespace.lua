@@ -71,4 +71,5 @@
 ---@field NodeNames table<number, string>
 ---@field ItemIDs table<string, number>
 ---@field NodeSkills table<string, number[]>
+---@field NodeYields table<string, number> expected farm-list items per node
 ---@field SmallNodes table<number, GGSmallNode> by GatherMate2 node ID

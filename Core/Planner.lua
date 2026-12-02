@@ -305,6 +305,19 @@ function Planner.Loop(nodes, yield)
 	return hit.order, hit.yards
 end
 
+-- Add the node's expected items and return the share that fills the shopping list.
+---@param found table<string, number>
+---@param item string
+---@param amount number
+---@param missing number
+---@return number
+local function CreditItems(found, item, amount, missing)
+	local before = found[item] or 0
+	local after = before + amount
+	found[item] = after
+	return math.min(after, missing) - math.min(before, missing)
+end
+
 -- With independent respawns, score every contiguous run by its expected gain divided by the floored lap time.
 -- Prefix sums keep each candidate constant time, including runs that wrap past the original start.
 ---@param order GGNode[]
@@ -318,7 +331,8 @@ local function Densest(order, yards, selection, distance, yield)
 	local function Node(index)
 		return order[(index - 1) % size + 1]
 	end
-	local path, gain, items = { [0] = 0 }, { [0] = 0 }, {}
+	local path, gain, items, amounts = { [0] = 0 }, { [0] = 0 }, {}, {}
+	local nodeYields = ns.NodeYields
 	local wanted, missing = selection.wanted, selection.missing
 	local available, fullItems = {}, 0
 	for i = 1, size do
@@ -328,14 +342,13 @@ local function Densest(order, yards, selection, distance, yield)
 		if wanted and missing then
 			local item = wanted[node.name]
 			items[i] = item
-			available[item] = (available[item] or 0) + 1
-			if available[item] <= missing[item] then
-				fullItems = fullItems + 1
-			end
+			amounts[i] = nodeYields[node.name] or 1
+			fullItems = fullItems + CreditItems(available, item, amounts[i], missing[item])
 		end
 	end
 	for i = 1, size - 1 do
 		path[size + i], gain[size + i], items[size + i] = path[size] + path[i], gain[size] + gain[i], items[i]
+		amounts[size + i] = amounts[i]
 	end
 	local minutes = selection.respawnMinutes
 	local best = (missing and fullItems or gain[size]) / Planner.Seconds(yards, size, minutes)
@@ -348,10 +361,7 @@ local function Densest(order, yards, selection, distance, yield)
 			local value = gain[last] - gain[start - 1]
 			if missing then
 				local item = items[last]
-				found[item] = (found[item] or 0) + 1
-				if found[item] <= missing[item] then
-					itemsInRun = itemsInRun + 1
-				end
+				itemsInRun = itemsInRun + CreditItems(found, item, amounts[last], missing[item])
 				value = itemsInRun
 			end
 			local rate = value / Planner.Seconds(lengthYards, length, minutes)
@@ -863,6 +873,7 @@ end
 ---@return table[]
 function Planner.ListZones(limit, yield)
 	local items = Planner.Items()
+	local nodeYields = ns.NodeYields
 	local rows = Planner.ListRows()
 	local wanted, kinds, missing = {}, {}, {}
 	for _, row in ipairs(rows) do
@@ -906,12 +917,13 @@ function Planner.ListZones(limit, yield)
 		if yield then
 			yield()
 		end
-		local found, walked = {}, 0
+		local found, walked, credited = {}, 0, 0
 		for _, node in ipairs(order) do
 			local item = wanted[node.name]
-			found[item] = (found[item] or 0) + 1
-			if found[item] <= missing[item] then
+			local added = CreditItems(found, item, nodeYields[node.name] or 1, missing[item])
+			if added > 0 then
 				walked = walked + 1
+				credited = credited + added
 			end
 		end
 		local lacking = {}
@@ -932,7 +944,7 @@ function Planner.ListZones(limit, yield)
 			count = #order,
 			seconds = seconds,
 			travel = travel,
-			rate = Planner.Rate(walked, passing, travel),
+			rate = Planner.Rate(credited, passing, travel),
 			found = found,
 			lacking = lacking,
 			whole = #lacking == 0 and travel and passing + travel or nil,

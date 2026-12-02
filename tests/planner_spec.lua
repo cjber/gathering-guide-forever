@@ -18,6 +18,7 @@ H.Load(ns, "Locales/enUS.lua", "Core/GatherMate.lua", "Core/Planner.lua")
 -- GatherMate2's real shape: gmdbs[kind] is a proxy with string metadata keys, and a zone's nodes come through __index
 -- from the base storage or, once a storage addon registers the zone, from a storage-map table.
 ns.NodeNames, ns.NodeSkills = { [201] = "Copper Vein" }, { ["Copper Vein"] = { 186, 1 } }
+ns.NodeYields = {}
 local storageMap = { Extra = { [1413] = { [3560355000] = 201 }, [1414] = {} } }
 local zoneStorage = { [1413] = "Extra", [1414] = "Extra" }
 local proxy = setmetatable({
@@ -417,6 +418,51 @@ do
 	ns.DB.denseLoops = true
 	list = ns.Planner.ListZones(4)
 	assert(list[1].count == 2 and list[1].found.ore == 2 and #list[1].lacking == 0, "score the items still needed")
+	ns.DB.denseLoops = false
+
+	-- Both starter herbs give the same item, but a full plant can yield more.
+	H.Load(ns, "Data/NodeYields.lua")
+	ns.Planner.Items = function()
+		return { Peacebloom = { kind = "Herb Gathering", nodes = { "Peacebloom", "Wilted Peacebloom" } } }
+	end
+	C_SkillInfo.GetSkillLineInfoByID = function(line)
+		return line == 182 and { skillLevel = 100, maxSkillLevel = 150 } or nil
+	end
+	ns.Planner.ListRows = function()
+		return { { item = "Peacebloom", need = 2, have = 0 } }
+	end
+	ns.GatherMate.Zones = function()
+		return { 1426, 2521 }
+	end
+	ns.GatherMate.Nodes = function(uiMapID)
+		local name = uiMapID == 1426 and "Wilted Peacebloom" or "Peacebloom"
+		return { { uiMapID = uiMapID, kind = "Herb Gathering", name = name, required = 1, wx = 0, wy = 0 } }
+	end
+	list = ns.Planner.ListZones(4)
+	assert(list[1].uiMapID == 2521 and list[1].found.Peacebloom == 2, "one full plant covers two Peacebloom")
+	assert(list[2].found.Peacebloom == 1 and list[2].lacking[1] == "Peacebloom", "one wilted plant leaves a shortage")
+
+	ns.Planner.ListRows = function()
+		return { { item = "Peacebloom", need = 1, have = 0 } }
+	end
+	list = ns.Planner.ListZones(4)
+	assert(list[1].rate == 120, "one remaining herb is credited over one five-second gather")
+	ns.Planner.ListRows = function()
+		return { { item = "Peacebloom", need = 2, have = 0 } }
+	end
+
+	ns.GatherMate.Zones = function()
+		return { 1426 }
+	end
+	ns.GatherMate.Nodes = function()
+		return {
+			{ uiMapID = 1426, kind = "Herb Gathering", name = "Wilted Peacebloom", required = 1, wx = 0, wy = 0 },
+			{ uiMapID = 1426, kind = "Herb Gathering", name = "Peacebloom", required = 1, wx = 6000, wy = 0 },
+		}
+	end
+	ns.DB.denseLoops = true
+	list = ns.Planner.ListZones(4)
+	assert(list[1].count == 1 and list[1].order[1].name == "Peacebloom", "the full plant alone wins the dense loop")
 	ns.DB.denseLoops = false
 end
 

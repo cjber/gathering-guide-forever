@@ -21,6 +21,7 @@ Locales\enUS.lua
 Data\NodeNames.lua
 Data\SmallNodes.lua
 Data\NodeSkills.lua
+Data\NodeYields.lua
 Data\NodeArt.lua
 Data\Items.lua
 Data\Credits.lua
