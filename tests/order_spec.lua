@@ -97,6 +97,28 @@ local walkingOrder, walkingYards = SolveWalking(clustered)
 local _, warmYards = SolveWalking(walkingOrder, true)
 assert(warmYards <= walkingYards + 1e-6, "warm search keeps or shortens the loop under the walking cost")
 
+-- This warm start takes 434 yards with the old search. An exhaustive search gives 426 on the same grid.
+local grid = {}
+local state = 1
+for i = 1, 17 do
+	state = state * 48271 % 2147483647
+	local x = state % 100
+	state = state * 48271 % 2147483647
+	grid[i] = { uiMapID = 1, kind = "Mining", coord = i, nodeID = i, wx = x, wy = state % 100 }
+end
+local function GridWalk(a, b)
+	return math.abs(a.wx - b.wx) + math.abs(a.wy - b.wy)
+end
+local gridJob = Order.Begin(grid, GridWalk, true)
+while gridJob.Step() == "working" do
+end
+assert(gridJob.status == "ready" and #gridJob.order == #grid, "the warm grid solve keeps every stop")
+local gridYards = 0
+for i, a in ipairs(gridJob.order) do
+	gridYards = gridYards + GridWalk(a, gridJob.order[i % #grid + 1])
+end
+assert(gridYards == 426, "the stronger search reaches the 426-yard grid loop, got " .. gridYards)
+
 -- A line of nodes loops out and back.
 local line = {}
 for i = 1, 5 do

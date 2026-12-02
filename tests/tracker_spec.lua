@@ -72,7 +72,7 @@ InCombatLockdown = function()
 	return combat
 end
 OBJECTIVE_DASH_STYLE_HIDE, OBJECTIVE_DASH_STYLE_HIDE_AND_COLLAPSE = 2, 3
-ns.DB.showTracker = true
+ns.DB.showTracker, ns.DB.respawnMinutes = true, 10
 ns.ItemIDs = { ["Copper Ore"] = 2770 }
 ns.OreNodes, ns.HerbNodes = { ["Copper Ore"] = { "Copper Vein" } }, {}
 local bags = { [2770] = 5 }
@@ -278,6 +278,12 @@ max, rank = 300, 148
 assert(not Onward(), "no time and no next zone past what this loop can raise")
 max, rank = 150, 149
 assert(Onward(), "the next zone returns")
+askedAt = nil
+ns.Tracker.Refresh()
+assert(not askedAt, "an unchanged loop is not ranked again")
+ns.DB.respawnMinutes = 20
+assert(Onward() and askedAt, "a new respawn time ranks the next zone again")
+ns.DB.respawnMinutes = 10
 progress.list = true
 ns.Tracker.Refresh()
 assert(not ns.Tracker.Blocks()[2], "a list tour names no next zone")

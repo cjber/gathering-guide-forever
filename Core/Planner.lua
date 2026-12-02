@@ -7,7 +7,7 @@ end
 -- Plans loops and rates from the player's GatherMate2 nodes and skills. A plan is made for `ranks`, the skill in each
 -- profession the player has by GatherMate2's kind: one loop per zone through the nodes of all of them, each node's
 -- chance read from its own profession's skill. A zone's loop is built once and the skill-up chances are read from it,
--- so a new skill level changes the numbers and never the geometry.
+-- so a new skill level can reuse the full order before choosing a shorter loop.
 local Planner = {}
 ns.Planner = Planner
 
@@ -190,9 +190,13 @@ end
 -- Seconds for one lap: walking the loop and gathering at every node, but never less than a node takes to respawn.
 ---@param yards number
 ---@param count number
+---@param respawnMinutes number?
 ---@return number
-function Planner.Seconds(yards, count)
-	return math.max(yards / ns.WALK_YARDS_PER_SECOND + count * ns.SECONDS_PER_NODE, ns.NODE_RESPAWN_SECONDS)
+function Planner.Seconds(yards, count, respawnMinutes)
+	return math.max(
+		yards / ns.WALK_YARDS_PER_SECOND + count * ns.SECONDS_PER_NODE,
+		(respawnMinutes or ns.DB.respawnMinutes) * 60
+	)
 end
 
 -- Gains per ten minutes for one lap, counting the trip to the zone.
@@ -301,6 +305,101 @@ function Planner.Loop(nodes, yield)
 	return hit.order, hit.yards
 end
 
+-- Add the node's expected items and return the share that fills the shopping list.
+---@param found table<string, number>
+---@param item string
+---@param amount number
+---@param missing number
+---@return number
+local function CreditItems(found, item, amount, missing)
+	local before = found[item] or 0
+	local after = before + amount
+	found[item] = after
+	return math.min(after, missing) - math.min(before, missing)
+end
+
+-- With independent respawns, score every contiguous run by its expected gain divided by the floored lap time.
+-- Prefix sums keep each candidate constant time, including runs that wrap past the original start.
+---@param order GGNode[]
+---@param yards number
+---@param selection GGDenseLoop
+---@param distance fun(a: GGNode, b: GGNode): number
+---@param yield fun()?
+---@return GGNode[], number
+local function Densest(order, yards, selection, distance, yield)
+	local size = #order
+	local function Node(index)
+		return order[(index - 1) % size + 1]
+	end
+	local path, gain, items, amounts = { [0] = 0 }, { [0] = 0 }, {}, {}
+	local nodeYields = ns.NodeYields
+	local wanted, missing = selection.wanted, selection.missing
+	local available, fullItems = {}, 0
+	for i = 1, size do
+		local node = order[i]
+		path[i] = path[i - 1] + (size > 1 and distance(node, Node(i + 1)) or 0)
+		gain[i] = gain[i - 1] + (selection.ranks and ns.Skills.Chance(selection.ranks[node.kind], node.required) or 0)
+		if wanted and missing then
+			local item = wanted[node.name]
+			items[i] = item
+			amounts[i] = nodeYields[node.name] or 1
+			fullItems = fullItems + CreditItems(available, item, amounts[i], missing[item])
+		end
+	end
+	for i = 1, size - 1 do
+		path[size + i], gain[size + i], items[size + i] = path[size] + path[i], gain[size] + gain[i], items[i]
+		amounts[size + i] = amounts[i]
+	end
+	local minutes = selection.respawnMinutes
+	local best = (missing and fullItems or gain[size]) / Planner.Seconds(yards, size, minutes)
+	local first, count = 1, size
+	for start, node in ipairs(order) do
+		local found, itemsInRun = {}, 0
+		for length = 1, size - 1 do
+			local last = start + length - 1
+			local lengthYards = length == 1 and 0 or path[last - 1] - path[start - 1] + distance(Node(last), node)
+			local value = gain[last] - gain[start - 1]
+			if missing then
+				local item = items[last]
+				itemsInRun = itemsInRun + CreditItems(found, item, amounts[last], missing[item])
+				value = itemsInRun
+			end
+			local rate = value / Planner.Seconds(lengthYards, length, minutes)
+			if rate > best then
+				best, first, count, yards = rate, start, length, lengthYards
+			end
+		end
+		if yield then
+			yield()
+		end
+	end
+	if count == size then
+		return order, yards
+	end
+	local run = {}
+	for i = 1, count do
+		run[i] = Node(first + i - 1)
+	end
+	return run, yards
+end
+
+---@param order GGNode[]
+---@param ranks table<string, number>?
+---@param wanted table<string, string>?
+---@param missing table<string, number>?
+---@return GGDenseLoop?
+local function DenseLoop(order, ranks, wanted, missing)
+	if ns.DB.denseLoops then
+		return {
+			order = order,
+			ranks = ranks,
+			wanted = wanted,
+			missing = missing,
+			respawnMinutes = ns.DB.respawnMinutes,
+		}
+	end
+end
+
 -- The walking order. A loop planned in straight lines detours round hills and walls, so the zone being toured is
 -- ordered again by the walk Shortest Path Forever measures: first from each node to its nearest neighbours, then each
 -- leg the loop turns out to use, until every leg of it is measured. Costs are kept by position until the walking data
@@ -368,6 +467,20 @@ local function Measured(pairs_, nodes)
 	return reached, straight > 0 and walk / straight or 1
 end
 
+local function WalkingDistance(costs, reached, winding)
+	return function(a, b)
+		if reached[a.coord] and reached[b.coord] then
+			local cost = Cost(costs, a, b)
+			if cost then
+				return cost
+			elseif cost == nil then
+				return ns.Order.Distance(a, b) * winding
+			end
+		end
+		return ns.Order.Distance(a, b) + NO_WALK
+	end
+end
+
 local Advance
 
 -- Solves the loop over the costs so far, then asks for its unmeasured legs or keeps it.
@@ -376,17 +489,7 @@ local function Resolve(job)
 	local costs = job.zone.pairs
 	Planner.Async(job, function(yield)
 		local reached, winding = Measured(costs, job.order)
-		local solve = ns.Order.Begin(job.order, function(a, b)
-			if reached[a.coord] and reached[b.coord] then
-				local cost = Cost(costs, a, b)
-				if cost then
-					return cost
-				elseif cost == nil then
-					return ns.Order.Distance(a, b) * winding
-				end
-			end
-			return ns.Order.Distance(a, b) + NO_WALK
-		end, true)
+		local solve = ns.Order.Begin(job.order, WalkingDistance(costs, reached, winding), true)
 		while solve.Step() == "working" do
 			yield()
 		end
@@ -466,11 +569,16 @@ function Advance(job)
 	end
 end
 
+-- Cache the selected run only in memory, for this plan and this full walking order.
+local walkingRuns = setmetatable({}, { __mode = "k" })
+
 -- The loop through a tour's nodes in walking order, once it has been worked out. Until then nil, and it is worked out
 -- in the background, one zone at a time, the one last asked for.
 ---@param order GGNode[] one zone's loop
----@return GGNode[]?
-function Planner.Walked(order)
+---@param selection GGDenseLoop?
+---@return GGNode[]?, number? seconds
+function Planner.Walked(order, selection)
+	order = selection and selection.order or order
 	local nav = ns.Navigation.NavVersion()
 	if not nav then
 		return nil
@@ -490,7 +598,33 @@ function Planner.Walked(order)
 			walked[#walked + 1] = byID[id]
 		end
 		if #walked == #order then
-			return walked
+			if not selection then
+				return walked
+			end
+			local run = walkingRuns[selection]
+			if not run or run.source ~= zone.order then
+				run = { source = zone.order }
+				walkingRuns[selection] = run
+				Planner.Async(run, function(yield)
+					local reached, winding = Measured(zone.pairs, walked)
+					local distance = WalkingDistance(zone.pairs, reached, winding)
+					local yards = 0
+					if #walked > 1 then
+						for i, node in ipairs(walked) do
+							yards = yards + distance(node, walked[i % #walked + 1])
+						end
+					end
+					local selected, length = Densest(walked, yards, selection, distance, yield)
+					return { order = selected, seconds = Planner.Seconds(length, #selected, selection.respawnMinutes) }
+				end, function(result)
+					run.order, run.seconds = result.order, result.seconds
+				end, function()
+					if walkingRuns[selection] == run then
+						walkingRuns[selection] = nil
+					end
+				end)
+			end
+			return run.order, run.seconds
 		end
 	end
 	local signature = Signature(order)
@@ -528,7 +662,11 @@ function Planner.Plan(uiMapID, ranks, skipNoSkillUp, yield)
 		return nil
 	end
 	local order, yards = Planner.Loop(nodes, yield)
-	local seconds = Planner.Seconds(yards, #order)
+	local dense = DenseLoop(order, ranks)
+	if dense then
+		order, yards = Densest(order, yards, dense, ns.Order.Distance, yield)
+	end
+	local seconds = Planner.Seconds(yards, #order, dense and dense.respawnMinutes)
 	local expected = 0
 	---@type table<string, GGRange>
 	local ranges = {}
@@ -543,6 +681,7 @@ function Planner.Plan(uiMapID, ranks, skipNoSkillUp, yield)
 		uiMapID = uiMapID,
 		name = Planner.ZoneName(uiMapID),
 		types = Planner.NodeTable(all),
+		dense = dense,
 		order = order,
 		count = #order,
 		yards = yards,
@@ -734,6 +873,7 @@ end
 ---@return table[]
 function Planner.ListZones(limit, yield)
 	local items = Planner.Items()
+	local nodeYields = ns.NodeYields
 	local rows = Planner.ListRows()
 	local wanted, kinds, missing = {}, {}, {}
 	for _, row in ipairs(rows) do
@@ -768,17 +908,22 @@ function Planner.ListZones(limit, yield)
 	local zones = {}
 	for _, uiMapID in ipairs(maps) do
 		local order, yards = Planner.Loop(byMap[uiMapID], yield)
-		local seconds = Planner.Seconds(yards, #order)
+		local dense = DenseLoop(order, nil, wanted, missing)
+		if dense then
+			order, yards = Densest(order, yards, dense, ns.Order.Distance, yield)
+		end
+		local seconds = Planner.Seconds(yards, #order, dense and dense.respawnMinutes)
 		local travel = Travel(uiMapID, order)
 		if yield then
 			yield()
 		end
-		local found, walked = {}, 0
+		local found, walked, credited = {}, 0, 0
 		for _, node in ipairs(order) do
 			local item = wanted[node.name]
-			found[item] = (found[item] or 0) + 1
-			if found[item] <= missing[item] then
+			local added = CreditItems(found, item, nodeYields[node.name] or 1, missing[item])
+			if added > 0 then
 				walked = walked + 1
+				credited = credited + added
 			end
 		end
 		local lacking = {}
@@ -792,13 +937,14 @@ function Planner.ListZones(limit, yield)
 			or seconds
 		zones[#zones + 1] = {
 			list = true,
+			dense = dense,
 			uiMapID = uiMapID,
 			name = Planner.ZoneName(uiMapID),
 			order = order,
 			count = #order,
 			seconds = seconds,
 			travel = travel,
-			rate = Planner.Rate(walked, passing, travel),
+			rate = Planner.Rate(credited, passing, travel),
 			found = found,
 			lacking = lacking,
 			whole = #lacking == 0 and travel and passing + travel or nil,
@@ -874,6 +1020,8 @@ function Planner.Key(ranks, skip)
 		end
 	end
 	parts[#parts + 1] = tostring(skip)
+	parts[#parts + 1] = tostring(ns.DB.respawnMinutes)
+	parts[#parts + 1] = tostring(ns.DB.denseLoops == true)
 	parts[#parts + 1] = tostring(ns.World.PlayerMap())
 	return table.concat(parts, ":")
 end

@@ -18,6 +18,7 @@ H.Load(ns, "Locales/enUS.lua", "Core/GatherMate.lua", "Core/Planner.lua")
 -- GatherMate2's real shape: gmdbs[kind] is a proxy with string metadata keys, and a zone's nodes come through __index
 -- from the base storage or, once a storage addon registers the zone, from a storage-map table.
 ns.NodeNames, ns.NodeSkills = { [201] = "Copper Vein" }, { ["Copper Vein"] = { 186, 1 } }
+ns.NodeYields = {}
 local storageMap = { Extra = { [1413] = { [3560355000] = 201 }, [1414] = {} } }
 local zoneStorage = { [1413] = "Extra", [1414] = "Extra" }
 local proxy = setmetatable({
@@ -63,8 +64,13 @@ end)
 assert(value == 42 and failed == 1, "a finished plan is delivered")
 
 -- A lap is never shorter than a respawn, so a one-node zone cannot beat a real loop, and the trip there counts.
-ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE, ns.NODE_RESPAWN_SECONDS = 7, 5, 600
-local R = ns.NODE_RESPAWN_SECONDS
+ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE = 7, 5
+ns.DB.respawnMinutes = 5
+assert(ns.Planner.Seconds(0, 1) == 300, "a five-minute setting floors a short lap at 300 seconds")
+ns.DB.respawnMinutes = 30
+assert(ns.Planner.Seconds(0, 1) == 1800, "a thirty-minute setting floors a short lap at 1800 seconds")
+ns.DB.respawnMinutes = 10
+local R = 600
 assert(ns.Planner.Seconds(0, 1) == R, "one node still takes a respawn")
 local single = ns.Planner.Rate(1, ns.Planner.Seconds(0, 1), 0)
 local loop = ns.Planner.Rate(20, ns.Planner.Seconds(2800, 20), 0)
@@ -139,6 +145,67 @@ later = ns.Planner.NextRanks(low, { Mining = 300, ["Herb Gathering"] = 99 })
 assert(later.Mining == 300 and later["Herb Gathering"] == 99, "never below the player, nor moved without a node")
 later = ns.Planner.NextRanks({ ranges = { Mining = { lowest = 230, highest = 230 } } }, { Mining = 240 })
 assert(later.Mining == 299, "rated at the last skill that can still rise, never past the highest")
+
+do
+	local nodes, yields = {}, 0
+	local function Add(x)
+		local id = #nodes + 1
+		nodes[id] =
+			{ kind = "Mining", name = "Vein", coord = id, nodeID = 1, uiMapID = 1, required = 1, wx = x, wy = 0 }
+	end
+	H.Load(ns, "Journey/Order.lua")
+	local function Plan()
+		return ns.Planner.Plan(1, { Mining = 1 }, false, function()
+			yields = yields + 1
+		end)
+	end
+	-- The cluster crosses the cycle's starting point. Its 2,240 yards plus gathering take 340 seconds.
+	Add(0)
+	Add(5000)
+	Add(-8000)
+	for x = -1120, -560, 280 do
+		Add(x)
+	end
+	local getNodes, solveLoop = ns.GatherMate.Nodes, ns.Planner.Loop
+	ns.GatherMate.Nodes = function()
+		return nodes
+	end
+	ns.Planner.Loop = function(order)
+		return order, ns.Order.Length(order)
+	end
+	ns.DB.respawnMinutes, ns.DB.denseLoops = 5, false
+	assert(Plan().count == 6, "dense loops are opt-in")
+	ns.DB.denseLoops = true
+	local dense = Plan()
+	assert(dense.count == 4 and dense.yards == 2240 and dense.seconds == 340, "the best run wraps around the loop")
+	assert(dense.order[1] == nodes[4] and dense.order[4] == nodes[1] and yields > 1, "it closes and yields in slices")
+	local nav = ns.Navigation
+	ns.Navigation = {
+		NavVersion = function()
+			return "measured"
+		end,
+	}
+	local saved, pairs = {}, {}
+	for a, node in ipairs(nodes) do
+		saved[a] = ("Mining:1:1:%d"):format(node.coord)
+		pairs[a] = {}
+		for b = a + 1, #nodes do
+			pairs[a][b] = 100
+		end
+	end
+	ns.DB.walks = { { nav = "measured", pairs = pairs, order = saved } }
+	local walked, seconds = ns.Planner.Walked(dense.order, dense.dense)
+	assert(#walked == 6 and seconds == 300, "walking costs can make the full loop win even if straight lines trim it")
+	assert(ns.DB.walks[1].order == saved and #saved == 6, "the walking cache keeps the full loop")
+	ns.Navigation = nav
+	ns.DB.denseLoops = false
+	assert(Plan().count == 6, "switching back keeps the full loop")
+	ns.DB.denseLoops = true
+	nodes[2].wx, nodes[3].wx = -50, -100
+	assert(Plan().count == 6, "the full loop wins when every node fits inside the floor")
+	ns.GatherMate.Nodes, ns.Planner.Loop = getNodes, solveLoop
+	ns.DB.respawnMinutes, ns.DB.denseLoops = 10, false
+end
 
 -- A zone search matches names, whatever the case, among the zones of the player's professions.
 local found = ns.Planner.SearchZones("H", both)
@@ -330,6 +397,73 @@ do
 	local once = 70 / 7 + 5 * 5
 	assert(#list[1].lacking == 0 and math.abs(list[1].whole - once) < 1e-6, "one pass over just enough nodes")
 	assert(math.abs(list[1].rate - 5 / once * 600) < 1e-6, "and ranked at that pace")
+
+	-- These veins give no skill-ups at rank 100. The list scores items, capped by the two still needed.
+	ns.GatherMate.Nodes = function()
+		local nodes = {}
+		for i, x in ipairs({ 0, 1, 2, 6000, -6000 }) do
+			nodes[i] = { uiMapID = 1426, kind = "Mining", name = "Vein", required = 0, wx = x, wy = 0 }
+		end
+		return nodes
+	end
+	ns.Navigation.Estimate = function()
+		return 0
+	end
+	ns.Planner.Loop = function(order)
+		return order, ns.Order.Length(order)
+	end
+	ns.Planner.ListRows = function()
+		return { { item = "ore", need = 2, have = 0 } }
+	end
+	ns.DB.denseLoops = true
+	list = ns.Planner.ListZones(4)
+	assert(list[1].count == 2 and list[1].found.ore == 2 and #list[1].lacking == 0, "score the items still needed")
+	ns.DB.denseLoops = false
+
+	-- Both starter herbs give the same item, but a full plant can yield more.
+	H.Load(ns, "Data/NodeYields.lua")
+	ns.Planner.Items = function()
+		return { Peacebloom = { kind = "Herb Gathering", nodes = { "Peacebloom", "Wilted Peacebloom" } } }
+	end
+	C_SkillInfo.GetSkillLineInfoByID = function(line)
+		return line == 182 and { skillLevel = 100, maxSkillLevel = 150 } or nil
+	end
+	ns.Planner.ListRows = function()
+		return { { item = "Peacebloom", need = 2, have = 0 } }
+	end
+	ns.GatherMate.Zones = function()
+		return { 1426, 2521 }
+	end
+	ns.GatherMate.Nodes = function(uiMapID)
+		local name = uiMapID == 1426 and "Wilted Peacebloom" or "Peacebloom"
+		return { { uiMapID = uiMapID, kind = "Herb Gathering", name = name, required = 1, wx = 0, wy = 0 } }
+	end
+	list = ns.Planner.ListZones(4)
+	assert(list[1].uiMapID == 2521 and list[1].found.Peacebloom == 2, "one full plant covers two Peacebloom")
+	assert(list[2].found.Peacebloom == 1 and list[2].lacking[1] == "Peacebloom", "one wilted plant leaves a shortage")
+
+	ns.Planner.ListRows = function()
+		return { { item = "Peacebloom", need = 1, have = 0 } }
+	end
+	list = ns.Planner.ListZones(4)
+	assert(list[1].rate == 120, "one remaining herb is credited over one five-second gather")
+	ns.Planner.ListRows = function()
+		return { { item = "Peacebloom", need = 2, have = 0 } }
+	end
+
+	ns.GatherMate.Zones = function()
+		return { 1426 }
+	end
+	ns.GatherMate.Nodes = function()
+		return {
+			{ uiMapID = 1426, kind = "Herb Gathering", name = "Wilted Peacebloom", required = 1, wx = 0, wy = 0 },
+			{ uiMapID = 1426, kind = "Herb Gathering", name = "Peacebloom", required = 1, wx = 6000, wy = 0 },
+		}
+	end
+	ns.DB.denseLoops = true
+	list = ns.Planner.ListZones(4)
+	assert(list[1].count == 1 and list[1].order[1].name == "Peacebloom", "the full plant alone wins the dense loop")
+	ns.DB.denseLoops = false
 end
 
 -- Setting changes only a listed item.

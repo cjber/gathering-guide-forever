@@ -52,10 +52,11 @@ ns.MapFocus = {
 GetServerTime = function()
 	return 0
 end
-local walked
+local walked, walkingSeconds, selected
 ns.Planner = {
-	Walked = function()
-		return walked
+	Walked = function(_, selection)
+		selected = selection
+		return walked, walkingSeconds
 	end,
 }
 H.Load(ns, "Journey/Tour.lua")
@@ -249,6 +250,23 @@ assert(Tour.Start(zone))
 assert(#Tour.Progress().order == 3 and Tour.Progress().next == first, "a start takes it from the nearest node")
 walked = nil
 Tour.Stop()
+
+-- The walking selector can replace the provisional run with an entirely different set of nodes.
+do
+	local dense = { order = loop }
+	local tracked
+	ns.Session.Track = function(plan)
+		tracked = plan.order
+	end
+	assert(Tour.Start({ name = "Dense", uiMapID = 1, order = { first, second }, dense = dense, seconds = 300 }))
+	assert(selected == dense, "the walking planner receives the full input")
+	walked, walkingSeconds = { third }, 340
+	observer("arrived", 1, routes[#routes][1])
+	assert(Tour.Progress().next == third and Tour.Progress().seconds == 340, "the tour switches nodes and lap time")
+	assert(tracked == Tour.Progress().order, "the session tracks drops from the newly selected run")
+	walked, walkingSeconds = nil, nil
+	Tour.Stop()
+end
 
 -- Where Shortest Path Forever takes a loop whole, the tour sends it once and carries on round it.
 ShortestPathForever.API.minor = 14

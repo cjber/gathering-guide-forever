@@ -32,10 +32,6 @@ end
 -- Walking pace and the time spent at each node, the two numbers a loop's duration and skill-up rate come from.
 ns.WALK_YARDS_PER_SECOND = 7
 ns.SECONDS_PER_NODE = 5
--- A node cannot be gathered again until it respawns, so no lap is shorter than this. Assumed, not measured: Blizzard
--- publishes no respawn time for Classic or Forever gathering nodes and players report anything from 5 to 30 minutes,
--- so ten minutes stands in until a source says otherwise (listed under Known limitations).
-ns.NODE_RESPAWN_SECONDS = 600
 -- The overview shows this many of the best zones; the rest are a click away.
 ns.TOP_ZONES = 2
 
@@ -59,6 +55,10 @@ function ns.On(event, fn)
 end
 
 ns.defaults = {
+	-- Assumed from the middle of player reports, since no Forever measurement is available.
+	-- This only floors the estimated time for a lap.
+	respawnMinutes = 10,
+	denseLoops = false,
 	skipNoSkillUp = true,
 	loopOnMap = true,
 	showTracker = true,

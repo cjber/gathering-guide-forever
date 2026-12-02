@@ -46,9 +46,9 @@ These images are captures from the game client.
 
 Skill-up chances follow Classic's rule: certain while your skill is under 25 above a node's requirement, then 75%, 25% and never from 100 above. WoW: Forever may differ.
 
-Node and item names are in English in every client language. A smaller starting-zone node is planned as a node of its own with the requirement Wowhead gives it, and no source gives it a skill-up range or a yield of its own. It is told apart by where it spawns: a record away from those spots, or a poor copper vein on Zephras Isle, is the ordinary node.
+Node and item names are in English in every client language. The farm list uses the average amount each node gives. Wilted Peacebloom and Stunted Silverleaf give one herb each. A Poor Copper Vein gives one Copper Ore in 96% of gathers. How many times it can be mined is unknown, so the list assumes one gather. The addon identifies smaller nodes by where they spawn and treats Poor Copper Veins on Zephras Isle as ordinary veins.
 
-A lap takes at least ten minutes, the assumed time a node needs to respawn: no source gives Forever's real time. A zone's rate also counts the trip there from where you stand when it is planned. The time to a skill is left off when a loop's nodes cannot take you that far.
+The estimated lap time has an assumed respawn floor of ten minutes by default. You can change it in settings. No source gives Forever's actual respawn time or says whether each spawn point has its own timer, so shorter loops are off by default. A zone's rate also counts the trip there from where you stand when it is planned. The time to a skill is left off when a loop's nodes cannot take you that far.
 
 ## Usage
 

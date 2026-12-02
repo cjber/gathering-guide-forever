@@ -173,6 +173,15 @@ ranks[186], ranks[182] = 104, 62
 assert(Session.SkillUps(1600) == 3, "points of both professions add up")
 Session.End()
 
+-- A walking run can introduce a node while the session already has loot.
+Session.Begin(zone, 1000)
+loot("Copper Ore", 2)
+Session.Track({ order = { { name = "Peacebloom", kind = "Herb Gathering" } } })
+loot("Peacebloom", 1)
+assert(Session.Rows()[1].gathered == 2 and Session.Rows()[3].gathered == 1, "the old and new loot are counted")
+assert(Session.Skills()[2].kind == "Herb Gathering", "newly toured professions are tracked")
+Session.End()
+
 -- Per hour, vendor source: every item must be priced, and nothing is shown until then.
 bags["Copper Ore"], bags["Tin Ore"] = 1, 0
 Session.Begin(zone, 0)

@@ -592,7 +592,7 @@ function Panel.Matches(text)
 end
 
 -- The card of the list's chosen zone: the trip, the time for the whole list or what the zone comes short of, and how
--- many nodes it has for each item.
+-- about how many of each item its nodes give.
 ---@param zone table a Planner.ListZones zone
 ---@param listRows {item: string, have: number, need: number}[]
 ---@return table
@@ -604,7 +604,7 @@ local function ListZoneCard(zone, listRows)
 		local count = zone.found[row.item]
 		if count then
 			icon = icon or ns.Planner.Icon(row.item, items[row.item].kind)
-			found[#found + 1] = string.format("%s %d", row.item, count)
+			found[#found + 1] = string.format("%s %d", row.item, math.floor(count + 0.5))
 		end
 	end
 	if zone.whole then
@@ -1432,7 +1432,7 @@ end
 
 -- The settings, as a menu on the overview's cog.
 ---@param owner Button
-local function OpenSettings(owner)
+function Panel.OpenSettings(owner)
 	ForeverCore.ContextMenu(owner, function(_, root)
 		root:CreateTitle(L["Gathering Guide"])
 		-- menu-scroll-ok: the addon's few fixed settings
@@ -1449,6 +1449,17 @@ local function OpenSettings(owner)
 			if TIPS[option.key] then
 				Tip(entry, TIPS[option.key])
 			end
+		end
+		local respawn = root:CreateButton(L["Node respawn time"])
+		-- menu-scroll-ok: five fixed times
+		for _, minutes in ipairs(ns.SettingsModule.respawnChoices) do
+			respawn:CreateRadio(L["%d minutes"]:format(minutes), function(value)
+				return ns.DB.respawnMinutes == value
+			end, function(value)
+				ns.DB.respawnMinutes = value
+				ns.Tour.OnSettingChanged("respawnMinutes")
+				Panel.Refresh()
+			end, minutes)
 		end
 		local icons = root:CreateButton(L["Node icons"])
 		Tip(icons, ICONS_TIP)
@@ -1505,7 +1516,7 @@ local function Build()
 			art:SetBlendMode("ADD")
 		end
 	end
-	cog:SetScript("OnClick", OpenSettings)
+	cog:SetScript("OnClick", Panel.OpenSettings)
 	cog:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(L["Settings"])
