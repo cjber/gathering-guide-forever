@@ -592,7 +592,7 @@ function Panel.Matches(text)
 end
 
 -- The card of the list's chosen zone: the trip, the time for the whole list or what the zone comes short of, and how
--- many nodes it has for each item.
+-- about how many of each item its nodes give.
 ---@param zone table a Planner.ListZones zone
 ---@param listRows {item: string, have: number, need: number}[]
 ---@return table
@@ -604,7 +604,7 @@ local function ListZoneCard(zone, listRows)
 		local count = zone.found[row.item]
 		if count then
 			icon = icon or ns.Planner.Icon(row.item, items[row.item].kind)
-			found[#found + 1] = string.format("%s %d", row.item, count)
+			found[#found + 1] = string.format("%s %d", row.item, math.floor(count + 0.5))
 		end
 	end
 	if zone.whole then
@@ -1457,6 +1457,7 @@ function Panel.OpenSettings(owner)
 				return ns.DB.respawnMinutes == value
 			end, function(value)
 				ns.DB.respawnMinutes = value
+				ns.Tour.OnSettingChanged("respawnMinutes")
 				Panel.Refresh()
 			end, minutes)
 		end

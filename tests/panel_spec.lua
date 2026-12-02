@@ -338,7 +338,7 @@ assert(ns.Panel.Matches("tin ore")[1] == "Tin Ore", "an unlisted item is offered
 shopping.onClick()
 local listed = {
 	{ uiMapID = 1, name = "Short", found = { ["Copper Ore"] = 40 }, lacking = { "Silver Ore" }, travel = 120 },
-	{ uiMapID = 2, name = "Full", found = { ["Copper Ore"] = 30, ["Silver Ore"] = 6 }, lacking = {}, whole = 900 },
+	{ uiMapID = 2, name = "Full", found = { ["Copper Ore"] = 30, ["Silver Ore"] = 5.96 }, lacking = {}, whole = 900 },
 }
 ns.Planner.Result = function()
 	return listed
@@ -401,7 +401,7 @@ do
 	assert(not shorter.selected(), "shorter loops start off")
 	shorter.choose()
 	assert(shorter.selected() and after ~= ns.Planner.Key(ranks, true), "toggling shorter loops replans")
-	assert(refreshes == 2 and table.concat(changed, ",") == "denseLoops")
+	assert(refreshes == 2 and table.concat(changed, ",") == "respawnMinutes,denseLoops")
 end
 
 print("panel_spec ok")
