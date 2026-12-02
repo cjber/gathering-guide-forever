@@ -33,7 +33,8 @@ ns.Session = {
 }
 H.Load(ns, "Locales/enUS.lua", "Data/Items.lua", "Core/Skills.lua", "Core/Planner.lua", "UI/Panel.lua")
 local toc = H.Read("GatheringGuideForever.toc")
-local panelAt, apiAt = toc:find("UI\\Panel.lua", 1, true), toc:find("Core\\API.lua", 1, true)
+-- Whole lines: the packaged TOC also loads ForeverCore's own Libs\ForeverCore\Core\API.lua.
+local panelAt, apiAt = toc:find("\nUI\\Panel.lua", 1, true), toc:find("\nCore\\API.lua", 1, true)
 assert(panelAt and apiAt and panelAt < apiAt, "load API after panel")
 H.Load(ns, "Core/API.lua")
 local api = _G["GatheringGuideForever"].API
