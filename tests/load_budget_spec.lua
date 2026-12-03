@@ -23,9 +23,9 @@ end
 local SOURCE_BUDGET_KB = 400
 local source = 0
 for _, file in ipairs(Files(H.Read("GatheringGuideForever.toc"))) do
-	-- The packaged TOC also lists the embedded ForeverCore, which is not in the checkout.
-	local handle = io.open(H.root .. "/" .. file, "rb")
-	if handle then
+	-- The packaged TOC also lists the embedded ForeverCore under Libs/, which ForeverCore budgets for itself.
+	if not file:find("^Libs/") then
+		local handle = assert(io.open(H.root .. "/" .. file, "rb"))
 		source = source + handle:seek("end")
 		handle:close()
 	end
