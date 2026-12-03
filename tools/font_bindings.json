@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "4c6bb9b7064f245f8a63cd7ac638c7ec41e30b30c352a6b3fc6dc8b83f6fce25",
+      "sha256": "d80f4e643965c1ab780e3d7af7cf4974e8a41a13357e2aae948c24d61b4ff2fa",
       "review": "Checked every view spec against the RowTypes Build and Fill functions: each row font string is created with one FontObject and later only changes colour, so the heading, header, card, node, item, place, zone, more, check and text rows keep the fonts listed. SearchBoxTemplate draws Instructions with GameFontDisableSmall (InputBoxInstructionsTemplate in the pinned Blizzard InputBoxTemplates.xml). SharedButtonSmallTemplate declares the footer button's normal, highlight and disabled FontObjects in the pinned ThreeSliceButtonTemplate.xml. Skill labels substituted into these formats are bound under Core/Core.lua. Zone, node and item names, numbers, level ranges, user input, tooltips and the ForeverCore settings menu are excluded.",
       "bindings": [
         {
@@ -384,17 +384,12 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.card Lines",
-          "phrase": "%d%% catch chance at level %d"
+          "phrase": "%d%% catch chance at Fishing %d"
         },
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.card Lines",
-          "phrase": "Base fishing level %d"
-        },
-        {
-          "font": "GameFontHighlightSmall",
-          "widget": "RowTypes.card Lines",
-          "phrase": "Local levels %s"
+          "phrase": "Fishing skill %s"
         },
         {
           "font": "GameFontHighlightSmall",

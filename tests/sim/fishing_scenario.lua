@@ -29,7 +29,7 @@ scenario("fishing zones without recorded nodes", { addons = { { core, "ForeverCo
 	assert(find(panel, "Title", "Fishing zones"))
 	local map = G.C_Map.GetMapInfo(1424)
 	local zone = assert(find(panel, "Title", map and map.name or "1424"))
-	assert(zone.Lines[1]:GetText() == "10% catch chance at level 55")
+	assert(zone.Lines[1]:GetText() == "10% catch chance at Fishing 60", zone.Lines[1]:GetText())
 	sim:click(zone)
 	sim:advance(0.1)
 	assert(find(panel, "Title", "Fishing zones"), "a fishing card keeps the overview open")

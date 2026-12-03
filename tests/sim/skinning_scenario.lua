@@ -64,8 +64,46 @@ scenario("skinning ranks bundled spawns and starts a tour", {
 			end
 		end
 	end
+	local function drawn(frame, text)
+		for _, region in ipairs({ frame:GetRegions() }) do
+			if region.GetText and (region:GetText() or ""):find(text, 1, true) then
+				return true
+			end
+		end
+		for _, child in ipairs({ frame:GetChildren() }) do
+			if child:IsShown() and drawn(child, text) then
+				return true
+			end
+		end
+		return false
+	end
+	-- The first open after an update, with planning spread over frames: a ranking an older version saved, whose rows
+	-- named clusters by level, never shows.
+	G.GatheringGuideForeverCharDB.ranking = {
+		key = "zones:0.0.1:old",
+		professions = "Skinning",
+		total = 1,
+		zones = {
+			{
+				uiMapID = 1429,
+				rate = 50,
+				travel = 0,
+				ranges = { Skinning = { lowest = 1, highest = 1 } },
+				types = { { name = "Level 15", kind = "Skinning", required = 1, count = 3 } },
+			},
+		},
+	}
+	local clock = 0
+	G.debugprofilestop = function()
+		clock = clock + 1
+		return clock
+	end
 	sim:slash("/gathering")
+	assert(not drawn(G.GatheringGuideForeverPanel, "Level 15"), "an older version's saved rows never show")
 	sim:advance(3)
+	G.debugprofilestop = function()
+		return 0
+	end
 	local panel = assert(G.GatheringGuideForeverPanel)
 	local zone = assert(
 		find(panel, function(frame)

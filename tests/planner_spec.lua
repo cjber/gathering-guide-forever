@@ -251,7 +251,8 @@ assert(#plannedZones == 5, "and every zone that can raise a skill planned")
 ns.Planner.Ceiling = realCeiling
 
 -- The ranking is planned once: reopening reads memory, a fresh session reads the character's saved variables, and a
--- changed skill, GatherMate2 data, map or addon version plans again while the saved ranking stands in.
+-- changed skill, GatherMate2 data, map or addon version plans again while the saved ranking stands in, if the same
+-- version saved it.
 local version = "1.0.0"
 C_AddOns = {
 	GetAddOnMetadata = function()
@@ -300,6 +301,10 @@ ns.Planner.Async = function() end
 ns.Planner.ClearResults()
 assert(Open(40, 11).total == 7, "the saved ranking stands in while a new skill is planned")
 assert(not Open(40), "a ranking saved for other professions never stands in")
+-- The first open after an update: the rows an older version saved, such as its node names, never show.
+version = "1.0.2"
+ns.Planner.ClearResults()
+assert(not Open(40, 11), "a ranking saved by another version never stands in")
 -- A plan overtaken by a newer one finishes later and leaves the newer ranking saved.
 local pending = {}
 ns.Planner.Async = function(_, work, finish)
@@ -600,7 +605,8 @@ end
 -- Use the closest fishable area level, including a subzone, and estimate only the displayed trips.
 do
 	local calls = {}
-	ns.FishingLevels = { [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205 } }
+	ns.FishingLevels =
+		{ [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205, [1] = 330 } }
 	ns.ZoneFactions = {}
 	UnitFactionGroup = function()
 		return "Alliance"
@@ -618,13 +624,16 @@ do
 	end
 	local fishingRanks, fishable = ns.Planner.FishingZones(140, 2)
 	assert(fishable == 3 and #fishingRanks == 2 and fishingRanks[1].uiMapID == 3 and fishingRanks[2].uiMapID == 2)
-	assert(fishingRanks[1].base == 55 and fishingRanks[1].highest == 130 and fishingRanks[1].catch == 0.15)
+	-- A zone's range runs from its lowest water to the skill every cast in its highest lands at.
+	assert(fishingRanks[1].lowest == 55 and fishingRanks[1].highest == 225 and fishingRanks[1].catch == 0.15)
 	assert(fishingRanks[1].travel == 180 and fishingRanks[2].travel == 0 and table.concat(calls) == "3")
 	fishingRanks = ns.Planner.FishingZones(120)
-	assert(fishingRanks[1].uiMapID == 2 and fishingRanks[2].level == 55 and fishingRanks[2].highest == 130)
-	-- A negative classic-db base reads as level 1 and catches for certain.
-	assert(fishingRanks[3].uiMapID == 1 and fishingRanks[3].level == 1 and fishingRanks[3].base == 1)
+	assert(fishingRanks[1].uiMapID == 2 and fishingRanks[2].lowest == 55 and fishingRanks[2].highest == 225)
+	-- A negative classic-db base reads as skill 1 and catches for certain, every cast landing from its own level.
+	assert(fishingRanks[3].uiMapID == 1 and fishingRanks[3].lowest == 1 and fishingRanks[3].highest == 25)
 	assert(fishingRanks[3].catch == 1)
+	local deep = ns.Planner.FishingZones(300, nil, nil, "4")[1]
+	assert(deep.lowest == 205 and deep.highest == ns.Skills.MAX, "a range never runs past the skill cap")
 
 	-- The other faction's waters rank last, and starting waters keep their own bases apart.
 	H.Load(ns, "Data/FishingLevels.lua")

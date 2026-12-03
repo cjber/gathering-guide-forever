@@ -29,6 +29,11 @@ function Skills.FishingCatch(rank, level)
 	return rank >= level and math.min(100, rank - level + 5) / 100 or 0
 end
 
+-- The skill at which every cast in water of this level lands: FishingCatch reaches 100% there.
+function Skills.FishingSure(level)
+	return level + 95
+end
+
 -- CMaNGOS GetFishingStepsNeededToLevelUp uses integer division.
 function Skills.FishingSteps(rank)
 	if rank < 75 then
