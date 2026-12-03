@@ -592,6 +592,10 @@ end
 do
 	local calls = {}
 	ns.FishingLevels = { [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205 } }
+	ns.ZoneFactions = {}
+	UnitFactionGroup = function()
+		return "Alliance"
+	end
 	ns.World = {
 		PlayerMap = function()
 			return 2
@@ -612,6 +616,28 @@ do
 	-- A negative classic-db base reads as level 1 and catches for certain.
 	assert(fishingRanks[3].uiMapID == 1 and fishingRanks[3].level == 1 and fishingRanks[3].base == 1)
 	assert(fishingRanks[3].catch == 1)
+
+	-- The other faction's waters rank last, and starting waters keep their own bases apart.
+	H.Load(ns, "Data/FishingLevels.lua")
+	ns.World.PlayerMap = function()
+		return 1453
+	end
+	local function Order(faction)
+		UnitFactionGroup = function()
+			return faction
+		end
+		local listed, seen = ns.Planner.FishingZones(29), {}
+		for i, zone in ipairs(listed) do
+			seen[i] = ns.ZoneFactions[zone.uiMapID] or "contested"
+		end
+		return listed, table.concat(seen, " ")
+	end
+	local alliance, factions = Order("Alliance")
+	assert(not factions:find("Horde.*Alliance"), "no Horde zone above an Alliance one: " .. factions)
+	assert(alliance[1].best == -20 and ns.ZoneFactions[alliance[1].uiMapID] == "Alliance", "Alliance waters first")
+	assert(ns.ZoneFactions[alliance[#alliance].uiMapID] == "Horde", "Durotar and Mulgore stay listed, last")
+	local horde, hordeFactions = Order("Horde")
+	assert(#horde == #alliance and not hordeFactions:find("Alliance.*Horde"), "and the same for the Horde")
 end
 
 -- A mixed school contributes each requested fish once per visit, alongside ore.

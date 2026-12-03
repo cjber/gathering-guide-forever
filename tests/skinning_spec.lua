@@ -21,6 +21,7 @@ ns.SkinningSpawns = {
 	[2] = { { 0.2, 0.5, 2, 14, 15, 1, 2 } },
 }
 ns.SkinningYields = { [1] = { ["Light Leather"] = 1 }, [2] = { ["Light Leather"] = 0.5 } }
+ns.SkinningNames = { [1] = "Stonetusk Boar", [2] = "Prowler", [3] = "Young Wolf" }
 ns.DB.respawnMinutes, ns.DB.skinningSeconds = 5, 30
 ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE = 7, 5
 ns.World = {
@@ -127,5 +128,17 @@ for i, stop in ipairs(stops) do
 end
 assert(ns.Tour.Start(farm) and #stops == 1 and ns.Tour.Progress().list, "send the leather farm tour too")
 ns.Tour.Stop(true)
+
+-- Rows and the tracker name a cluster for the creature it holds most of, and count whole creatures.
+local named = ns.Skinning.Nodes(1)
+assert(named[1].name == "Stonetusk Boar" and named[2].name == "Young Wolf", "a cluster takes its main creature's name")
+ns.SkinningSpawns[3] = { { 0.5, 0.5, 2.1, 14, 15, 1, 1.7, 2, 0.4 }, { 0.6, 0.5, 1.3, 14, 15, 1, 1.3 } }
+local types = ns.Planner.NodeTable(ns.Skinning.Nodes(3))
+assert(#types == 2, "a table row for each creature")
+assert(types[1].name == "Stonetusk Boar" and types[1].count == 3, "expected creatures add up, then round")
+assert(types[2].name == "Prowler" and types[2].count == 1, "a creature that may spawn counts as one")
+local banded = ns.Planner.NodeTable(ns.Skinning.Nodes(1))
+assert(banded[1].name == "Stonetusk Boar" and banded[1].count == 40 and banded[1].required == 60)
+assert(banded[2].count == 6 and banded[2].required == 50, "each skinning band of a creature is its own row")
 
 print("skinning_spec ok")

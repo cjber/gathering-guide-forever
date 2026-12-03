@@ -79,6 +79,8 @@
 ---@field FishItemIDs table<string, number>
 ---@field SkinningSpawns table<number, number[][]>
 ---@field SkinningYields table<number, table<string, number>>
+---@field SkinningNames table<number, string>
+---@field ZoneFactions table<number, string>
 ---@field SkinningItemSkills table<string, number>
 ---@field SmallNodes table<number, GGSmallNode> by GatherMate2 node ID
 

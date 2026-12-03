@@ -84,14 +84,29 @@ end
 ---@return GGNodeType[]
 function Planner.NodeTable(nodes)
 	local byName, list = {}, {}
-	for _, node in ipairs(nodes) do
-		local entry = byName[node.name]
+	local function Add(node, name, count)
+		-- One creature can fall in two skinning bands, each its own row.
+		local key = node.skins and name .. "\0" .. node.required or name
+		local entry = byName[key]
 		if not entry then
-			entry = { name = node.name, kind = node.kind, required = node.required, count = 0 }
-			byName[node.name] = entry
+			entry = { name = name, kind = node.kind, required = node.required, count = 0 }
+			byName[key] = entry
 			list[#list + 1] = entry
 		end
-		entry.count = entry.count + (node.skins or 1)
+		entry.count = entry.count + count
+	end
+	for _, node in ipairs(nodes) do
+		if node.skins then
+			ns.Skinning.EachCreature(node, function(name, expected)
+				Add(node, name, expected)
+			end)
+		else
+			Add(node, node.name, 1)
+		end
+	end
+	-- A cluster expects a share of each creature that may spawn there; a row counts whole creatures, at least one.
+	for _, entry in ipairs(list) do
+		entry.count = math.max(1, math.floor(entry.count + 0.5))
 	end
 	table.sort(list, function(a, b)
 		if a.count ~= b.count then
@@ -330,7 +345,7 @@ local function CreditItem(found, item, amount, need)
 	return math.min(after, need) - math.min(before, need)
 end
 
--- Skinning clusters with the same level label can have different loot.
+-- Skinning clusters named for the same creature can have different loot.
 local function LootKey(node)
 	return node.skins and NodeID(node) or node.name
 end
@@ -817,9 +832,9 @@ function Planner.Best(ranks, skipNoSkillUp, limit, yield)
 	return zones, #plans
 end
 
--- Rank by the highest fishable level in each zone, including its subzones.
+-- Rank by the highest fishable level in each zone, including its subzones, with the other faction's territory last.
 function Planner.FishingZones(rank, limit, yield, query)
-	local zones = {}
+	local zones, faction = {}, UnitFactionGroup("player")
 	for uiMapID, levels in pairs(ns.FishingLevels) do
 		local best, low, high = -math.huge, math.huge, -math.huge
 		for _, level in pairs(levels) do
@@ -836,6 +851,8 @@ function Planner.FishingZones(rank, limit, yield, query)
 				zones[#zones + 1] = {
 					uiMapID = uiMapID,
 					name = name,
+					best = best,
+					hostile = (ns.ZoneFactions[uiMapID] or faction) ~= faction,
 					level = math.max(1, best),
 					base = base and math.max(1, base),
 					lowest = math.max(1, low),
@@ -846,7 +863,14 @@ function Planner.FishingZones(rank, limit, yield, query)
 		end
 	end
 	table.sort(zones, function(a, b)
-		return a.level == b.level and a.uiMapID < b.uiMapID or a.level > b.level
+		if a.hostile ~= b.hostile then
+			return b.hostile
+		end
+		-- The shown level floors starting waters at 1; their own bases still tell them apart.
+		if a.best ~= b.best then
+			return a.best > b.best
+		end
+		return a.uiMapID < b.uiMapID
 	end)
 	local total = #zones
 	local here = ns.World.PlayerMap()
