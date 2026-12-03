@@ -211,7 +211,8 @@ def skinning_spawns(dump: Path, assignments: dict[int, list[Zone]]) -> tuple[lis
     """
     creatures = {
         int(row[0]): Creature(sql_text(row[1]), int(row[3]), int(row[4]))
-        for row in table_rows("creature_template", dump) if int(row[58])
+        for row in table_rows("creature_template", dump)
+        if int(row[58])
     }
     random_entries: dict[int, list[int]] = defaultdict(list)
     for row in table_rows("creature_spawn_entry", dump):
