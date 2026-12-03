@@ -292,17 +292,17 @@ do
 	ns.World.PlayerMap = function()
 		return 1453
 	end
-	local sent = #routes
+	local before = #routes
 	assert(Tour.Start({ kind = "Mining", uiMapID = 1, name = "Far", order = loop }))
-	assert(#routes == sent + 1 and #routes[#routes] == 1, "one stop to travel to")
+	assert(#routes == before + 1 and #routes[#routes] == 1, "one stop to travel to")
 	assert(policies[#routes] == "normal", "by any travel, not on foot")
 	assert(Tour.Progress().visited == 0, "reaching the zone gathers nothing")
 	ns.World.PlayerMap = function()
 		return 1
 	end
 	observer("arrived", 1, routes[#routes][1])
-	assert(#routes == sent + 2 and #routes[#routes] == 6 and policies[#routes] == "walking", "then the walking loop")
-	assert(Tour.Progress().visited == 0 and routes[#routes][1].x == routes[sent + 1][1].x, "from the stop it reached")
+	assert(#routes == before + 2 and #routes[#routes] == 6 and policies[#routes] == "walking", "then the walking loop")
+	assert(Tour.Progress().visited == 0 and routes[#routes][1].x == routes[before + 1][1].x, "from the stop it reached")
 	observer("arrived", 1, routes[#routes][1])
 	assert(Tour.Progress().visited == 1, "and the loop's arrivals count")
 	Tour.Stop()
