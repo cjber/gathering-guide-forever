@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Gathering Guide Forever - Skinning data
+## Notes: Skinnable creature spawns for Gathering Guide Forever, loaded when a skinning plan first needs them.
+## Author: cjber
+## Version: @project-version@
+## Category: Professions
+## X-License: GPL-3.0-or-later
+## Dependencies: GatheringGuideForever
+## LoadOnDemand: 1
+
+SkinningSpawns.lua
+SkinningYields.lua

@@ -73,4 +73,5 @@ end
 
 ---@type GGHandoffAPI
 local API = { version = 1, Farm = Farm, Rank = Rank }
-_G.GatheringGuideForever = { API = API }
+---@type GGGlobal
+_G.GatheringGuideForever = { API = API, ReceiveData = ns.Skinning.Receive }

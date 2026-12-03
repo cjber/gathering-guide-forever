@@ -1,6 +1,6 @@
-"""Generate Data/SkinningSpawns.lua: skinnable creature spawn clusters per zone, from pinned classic-db.
+"""Generate the bundled skinning spawns: skinnable creature clusters per zone, from pinned classic-db.
 
-    python3 tools/gen_skinning.py            # rewrite Data/SkinningSpawns.lua
+    python3 tools/gen_skinning.py            # rewrite GatheringGuideForever_Skinning/SkinningSpawns.lua
     python3 tools/gen_skinning.py --check    # verify the file is current, and self-check the conversion
 
 Reads the CMaNGOS classic-db dump at DUMP (the same commit Data/NodeSkills.lua pins) and the client's UiMap and
@@ -22,7 +22,7 @@ from gen_node_yields import CLASSIC_DB, FIELD, ROOT, SQL_ROW
 # The dump gen_node_yields.py and Data/NodeSkills.lua name, cached by the SkillUp Forever checkout beside this repo.
 DUMP = Path.home() / "drive/proj/wow/skillup-forever/tools/.cache" / f"classicdb-{CLASSIC_DB[:7]}.sql.gz"
 CACHE = ROOT / "tools/.cache/forever_sim"
-OUTPUT = ROOT / "Data/SkinningSpawns.lua"
+OUTPUT = ROOT / "GatheringGuideForever_Skinning/SkinningSpawns.lua"
 # Map 0 is Eastern Kingdoms and 1 is Kalimdor; every other map is an instance or a battleground.
 CONTINENTS = (0, 1)
 # Yards: inside the client's longest attack range (41 with a hunter's Hawk Eye), so two spawns this close can be
@@ -300,11 +300,14 @@ def render(clusters: list[tuple[int, Cluster]], unmapped: int) -> str:
         "-- map coordinates), expected skinnable creatures, lowest and highest template level, then each creature",
         "-- entry followed by its expected creatures (a random spawn point counts each of its entries by chance).",
         "",
-        "---@type string, GGNamespace",
-        "local _, ns = ...",
+        "-- Loaded on demand. GatheringGuideForever publishes the receiver; without it there is nothing to feed.",
+        "local receive = GatheringGuideForever and GatheringGuideForever.ReceiveData",
+        "if not receive then",
+        "\treturn",
+        "end",
         "",
         "-- stylua: ignore",
-        "ns.SkinningSpawns = {",
+        'receive("SkinningSpawns", {',
     ]
     by_zone: dict[int, list[Cluster]] = defaultdict(list)
     for zone, cluster in clusters:
@@ -326,7 +329,7 @@ def render(clusters: list[tuple[int, Cluster]], unmapped: int) -> str:
                     line += piece
             lines.append(line + " },")
         lines.append("\t},")
-    lines.append("}")
+    lines.append("})")
     return "\n".join(lines) + "\n"
 
 
@@ -396,7 +399,7 @@ def self_check() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dump", type=Path, default=DUMP, help=f"gzipped classic-db {CLASSIC_DB} dump")
-    parser.add_argument("--check", action="store_true", help="verify Data/SkinningSpawns.lua is current")
+    parser.add_argument("--check", action="store_true", help="verify the bundled spawn file is current")
     args = parser.parse_args()
     started = time.perf_counter()
     source, zone_count, cluster_count, spawn_count, unmapped = build(args.dump)

@@ -15,7 +15,7 @@ H.Load(
 local function Best()
 	return ns.Planner.Best({ Skinning = 50 }, true, 1)
 end
-H.Load(ns, "Core/Skinning.lua", "Data/SkinningYields.lua")
+H.Load(ns, "Core/Skinning.lua", "Data/SkinningItems.lua")
 ns.SkinningSpawns = {
 	[1] = { { 0.1, 0.5, 9, 14, 15, 1, 6, 2, 3 }, { 0.2, 0.5, 3, 14, 15, 3, 3 }, { 0.3, 0.5, 40, 16, 16, 1, 40 } },
 	[2] = { { 0.2, 0.5, 2, 14, 15, 1, 2 } },

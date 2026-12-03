@@ -28,6 +28,9 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
 
 - `Core/` holds the namespace, GatherMate2 and skill data access, the planner and settings. `Journey/` holds the loop
   order and the tour. `UI/` holds the quest log panel, the tracker section and the map loop.
+- `GatheringGuideForever_Skinning/` is a load-on-demand data addon holding the skinning spawns and yields (about 3 MB);
+  `Core/Skinning.lua` loads it on the first skinning call. Data loaded at login stays inside the
+  `tests/load_budget_spec.lua` budget, so bulky data for one profession goes in such an addon.
 - Shortest Path Forever is reached only through `Core/Navigation.lua`, using its published `ShortestPathForever.API`
   (`NavigateRoute` with `{policy = "walking"}`, `ObserveStops`, `JourneyState`, `Cancel`, `Estimate`). Settings may read
   its saved farming options once, read-only. `tools/repo_rules.py` enforces this.

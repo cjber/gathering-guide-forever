@@ -1,9 +1,14 @@
 -- luacheck: read globals scenario
 local core = os.getenv("FOREVER_CORE") or "../forever-core"
 
-scenario("skinning ranks bundled spawns and starts a tour", { addons = { { core, "ForeverCore" } } }, function(sim)
+local data = "GatheringGuideForever_Skinning"
+
+scenario("skinning ranks bundled spawns and starts a tour", {
+	addons = { { core, "ForeverCore" }, { data, data } },
+}, function(sim)
 	sim:login()
 	local G = sim.G
+	assert(not G.C_AddOns.IsAddOnLoaded(data), "login leaves the skinning data unloaded")
 	-- Keep the assertions independent of the host CPU speed. The planner specs exercise its frame budget.
 	G.debugprofilestop = function()
 		return 0
@@ -69,6 +74,7 @@ scenario("skinning ranks bundled spawns and starts a tour", { addons = { { core,
 	)
 	sim:click(zone)
 	sim:advance(3)
+	assert(G.C_AddOns.IsAddOnLoaded(data), "the first skinning plan loads the spawn data")
 	assert(route and #route > 1 and route[1].title:find("Level ", 1, true) == 1)
 	local tracker = assert(G.GatheringGuideForeverObjectiveTracker)
 	local function pullLine(frame)

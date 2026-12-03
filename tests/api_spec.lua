@@ -31,7 +31,15 @@ ns.Session = {
 		changes = changes + 1
 	end,
 }
-H.Load(ns, "Locales/enUS.lua", "Data/Items.lua", "Core/Skills.lua", "Core/Planner.lua", "UI/Panel.lua")
+H.Load(
+	ns,
+	"Locales/enUS.lua",
+	"Data/Items.lua",
+	"Core/Skills.lua",
+	"Core/Skinning.lua",
+	"Core/Planner.lua",
+	"UI/Panel.lua"
+)
 local toc = H.Read("GatheringGuideForever.toc")
 -- Whole lines: the packaged TOC also loads ForeverCore's own Libs\ForeverCore\Core\API.lua.
 local panelAt, apiAt = toc:find("\nUI\\Panel.lua", 1, true), toc:find("\nCore\\API.lua", 1, true)

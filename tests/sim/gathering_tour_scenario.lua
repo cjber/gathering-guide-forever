@@ -2,7 +2,7 @@
 local core = os.getenv("FOREVER_CORE") or "../forever-core"
 
 scenario("zones, a tour in the tracker and the pages with planned zones", {
-	addons = { { core, "ForeverCore" } },
+	addons = { { core, "ForeverCore" }, { "GatheringGuideForever_Skinning", "GatheringGuideForever_Skinning" } },
 }, function(sim)
 	local G = sim.G
 	sim.world.maps[1415] = { name = "Eastern Kingdoms", parent = 947, mapType = 2 }
@@ -246,5 +246,7 @@ scenario("zones, a tour in the tracker and the pages with planned zones", {
 	assert(drawn(panel, "Whole list in about") or drawn(panel, "Short of"), "and what it gives of the list")
 	click(assert(footer("Stop tour"), "the stop button"))
 	assert(not tracker:IsShown() or not drawn(tracker, "node 2 of 12"), "the section goes with the tour")
+	-- Without Skinning, ranking, touring and the farm list never load the skinning spawn data (about 3 MB).
+	assert(not G.C_AddOns.IsAddOnLoaded("GatheringGuideForever_Skinning"), "skinning data stays unloaded")
 	sim:expectNoErrors(ADDON)
 end)
