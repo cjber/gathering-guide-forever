@@ -11,7 +11,10 @@ end
 local Planner = {}
 ns.Planner = Planner
 
----@type table<string, {order: GGNode[], yards: number}>
+-- Each zone's last two solved loops, by node set, as node IDs: a ranking and the next zones' plan, at two skills, each
+-- find theirs solved, while a session of skill-ups keeps no more than two short ID lists a zone and no node tables.
+local KEPT_LOOPS = 2
+---@type table<number, {key: string, ids: string[], yards: number}[]>
 local loops = {}
 
 -- Items the list can hold, each with the nodes it comes from, by name.
@@ -322,19 +325,35 @@ end
 ---@return GGNode[] order
 ---@return number yards
 function Planner.Loop(nodes, yield)
-	local key = Signature(nodes)
-	local hit = loops[key]
-	if not hit then
-		local job = ns.Order.Begin(nodes)
-		while job.Step() == "working" do
-			if yield then
-				yield()
+	local key, uiMapID = Signature(nodes), nodes[1].uiMapID
+	local kept = loops[uiMapID] or {}
+	loops[uiMapID] = kept
+	for i, hit in ipairs(kept) do
+		if hit.key == key then
+			table.insert(kept, 1, table.remove(kept, i))
+			local byID, order = {}, {}
+			for _, node in ipairs(nodes) do
+				byID[NodeID(node)] = node
 			end
+			for j, id in ipairs(hit.ids) do
+				order[j] = byID[id]
+			end
+			return order, hit.yards
 		end
-		hit = { order = job.order, yards = job.yards }
-		loops[key] = hit
 	end
-	return hit.order, hit.yards
+	local job = ns.Order.Begin(nodes)
+	while job.Step() == "working" do
+		if yield then
+			yield()
+		end
+	end
+	local ids = {}
+	for j, node in ipairs(job.order) do
+		ids[j] = NodeID(node)
+	end
+	table.insert(kept, 1, { key = key, ids = ids, yards = job.yards })
+	kept[KEPT_LOOPS + 1] = nil
+	return job.order, job.yards
 end
 
 -- Add the node's expected items and return the share that fills the shopping list.
@@ -792,11 +811,27 @@ end
 ---@return number
 function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
 	local gain, gathering, best = 0, 0, 0
-	for _, node in ipairs(Planner.Eligible(Planner.Place(Planner.Nodes(uiMapID, ranks)), ranks, skipNoSkillUp)) do
-		local expected, seconds = Expected(node, ranks), GatherSeconds(node)
+	local function Add(expected, seconds)
 		gain, gathering = gain + expected, gathering + seconds
 		if expected > 0 then
 			best = math.max(best, seconds > 0 and Planner.Rate(expected, seconds) or math.huge)
+		end
+	end
+	-- Every node of a zone lies on its one map, so placing them keeps all or none: the ceiling skips the placing, and a
+	-- source that can list its stops without building nodes does so, since every zone's ceiling is taken at once.
+	for _, k in ipairs(ns.Kinds) do
+		local rank, source = ranks[k.kind], Source(k)
+		if rank and not k.farmOnly and source.EachStop then
+			source.EachStop(uiMapID, function(required, skins)
+				local chance = ns.Skills.Chance(rank, required)
+				if rank >= required and (chance > 0 or not skipNoSkillUp) then
+					Add(skins * chance, skins * ns.DB.skinningSeconds)
+				end
+			end)
+		elseif rank and not k.farmOnly then
+			for _, node in ipairs(Planner.Eligible(source.Nodes(uiMapID, k.kind), ranks, skipNoSkillUp)) do
+				Add(Expected(node, ranks), GatherSeconds(node))
+			end
 		end
 	end
 	if gain == 0 then
@@ -881,17 +916,15 @@ function Planner.FishingZones(rank, limit, yield, query)
 		if best > -math.huge then
 			local name = Planner.ZoneName(uiMapID)
 			if not query or name:lower():find(query, 1, true) then
-				-- Starting waters have negative bases in classic-db: any skill fishes there, shown as level 1.
-				local base = levels[0]
+				-- The skills the zone's waters span: from its lowest level, where casts start to land, to where every
+				-- cast in its highest lands. Starting waters have negative bases in classic-db: any skill fishes there.
 				zones[#zones + 1] = {
 					uiMapID = uiMapID,
 					name = name,
 					best = best,
 					hostile = (ns.ZoneFactions[uiMapID] or faction) ~= faction,
-					level = math.max(1, best),
-					base = base and math.max(1, base),
 					lowest = math.max(1, low),
-					highest = math.max(1, high),
+					highest = ns.Skills.FishingSure(high),
 					catch = ns.Skills.FishingCatch(rank, best),
 				}
 			end
@@ -901,7 +934,7 @@ function Planner.FishingZones(rank, limit, yield, query)
 		if a.hostile ~= b.hostile then
 			return b.hostile
 		end
-		-- The shown level floors starting waters at 1; their own bases still tell them apart.
+		-- The shown range floors starting waters at 1; their own bases still tell them apart.
 		if a.best ~= b.best then
 			return a.best > b.best
 		end
@@ -1225,7 +1258,8 @@ end
 
 -- The character's best zones are saved, so a new login shows them at once. A saved ranking is current when its key
 -- (addon version and Planner.Key, because the trip to a zone depends on where the player stands) matches; otherwise it
--- is shown while a new one is planned, if it was planned for the same professions.
+-- is shown while a new one is planned, if the same addon version planned it for the same professions. Another
+-- version's ranking never stands in: its rows were written by that version, such as node names from older data.
 local SUMMARY = { "uiMapID", "ranges", "travel", "rate", "types" }
 
 ---@param ranks table<string, number>
@@ -1243,8 +1277,9 @@ end
 ---@param ranking GGRanking
 ---@param key string
 ---@param professions string
+---@param version string
 ---@return GGRanking
-local function Freeze(ranking, key, professions)
+local function Freeze(ranking, key, professions, version)
 	local zones = {}
 	for i, zone in ipairs(ranking.zones) do
 		zones[i] = {}
@@ -1252,7 +1287,7 @@ local function Freeze(ranking, key, professions)
 			zones[i][field] = zone[field]
 		end
 	end
-	return { key = key, professions = professions, zones = zones, total = ranking.total }
+	return { key = key, version = version, professions = professions, zones = zones, total = ranking.total }
 end
 
 ---@param saved GGRanking
@@ -1283,7 +1318,8 @@ local asked
 ---@return GGRanking?
 ---@return boolean? failed
 function Planner.Ranking(ranks, skip, refresh, all)
-	local key = ("zones:%s:%s"):format(C_AddOns.GetAddOnMetadata(addonName, "Version"), Planner.Key(ranks, skip))
+	local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
+	local key = ("zones:%s:%s"):format(version, Planner.Key(ranks, skip))
 	local function Rank(yield)
 		local zones, total = Planner.Best(ranks, skip, not all and ns.TOP_ZONES or nil, yield)
 		return { zones = zones, total = total }
@@ -1295,7 +1331,7 @@ function Planner.Ranking(ranks, skip, refresh, all)
 	local professions = Professions(ranks)
 	---@type GGRanking?
 	local saved = ns.Char.ranking
-	if saved and saved.professions ~= professions then
+	if saved and (saved.professions ~= professions or saved.version ~= version) then
 		saved = nil
 	end
 	if results[key] == nil and saved and saved.key == key then
@@ -1304,7 +1340,7 @@ function Planner.Ranking(ranks, skip, refresh, all)
 	local ranking, failed = Planner.Result(key, function(yield)
 		local planned = Rank(yield)
 		if key == asked then
-			ns.Char.ranking = Freeze(planned, key, professions)
+			ns.Char.ranking = Freeze(planned, key, professions, version)
 		end
 		return planned
 	end, refresh)

@@ -53,6 +53,7 @@
 ---@field total number how many zones can raise a skill
 ---@field key string? what a saved ranking was planned for
 ---@field professions string? the professions a saved ranking was planned for
+---@field version string? the addon version that planned a saved ranking
 
 ---@class GGNodeType a node name among a zone's nodes
 ---@field name string

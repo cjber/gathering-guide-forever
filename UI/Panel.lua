@@ -394,18 +394,13 @@ local function FishingZones(out, rank, refresh, query)
 		out[#out + 1] = { type = "text", text = L["No fishable zone found."] }
 	end
 	for _, zone in ipairs(result.zones) do
-		local levels = zone.base and L["Base fishing level %d"]:format(zone.base)
-		if zone.lowest ~= zone.highest or not zone.base then
-			local range = L["Local levels %s"]:format(Range(zone))
-			levels = levels and levels .. " · " .. range or range
-		end
 		out[#out + 1] = {
 			type = "card",
 			icon = ns.KIND_ATLAS.Fishing,
 			title = zone.name,
 			lines = {
-				L["%d%% catch chance at level %d"]:format(math.floor(zone.catch * 100 + 0.5), zone.level),
-				levels,
+				L["%d%% catch chance at Fishing %d"]:format(math.floor(zone.catch * 100 + 0.5), rank),
+				L["Fishing skill %s"]:format(Range(zone)),
 			},
 			corner = zone.travel == 0 and L["Here"] or MinutesText(zone.travel),
 		}

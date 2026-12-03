@@ -463,8 +463,8 @@ do
 	assert(Find(specs, "header", "Fishing zones").trailing == "40.0 skill-ups per 10 min")
 	local card = Find(specs, "card", ns.Planner.ZoneName(1426))
 	assert(
-		card.lines[1] == "10% catch chance at level 55"
-			and card.lines[2] == "Base fishing level 55 · Local levels 55-130"
+		card.lines[1] == "10% catch chance at Fishing 60" and card.lines[2] == "Fishing skill 55-225",
+		table.concat(card.lines, " / ")
 	)
 	assert(card.corner == "Here" and not card.onClick and not Has(specs, "header", "Best zones for you"))
 end
