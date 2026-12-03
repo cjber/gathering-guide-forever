@@ -67,13 +67,14 @@ function Skinning.Nodes(uiMapID)
 	return nodes
 end
 
--- Calls back with each spawn cluster's skill requirement and expected skins, building no node tables: the planner
--- takes every zone's best possible rate at once.
+-- Calls back with each spawn cluster's skill requirement, its skill-ups if every skin raises the skill, and its seconds
+-- of skinning, building no node tables: the planner takes every zone's best possible rate at once.
 ---@param uiMapID number
----@param visit fun(required: number, skins: number)
+---@param visit fun(required: number, gain: number, seconds: number)
 function Skinning.EachStop(uiMapID, visit)
 	for _, row in ipairs(Load()[uiMapID] or {}) do
-		visit(ns.Skills.SkinningRequired(row[5]), row[3])
+		local skins = row[3]
+		visit(ns.Skills.SkinningRequired(row[5]), skins, skins * ns.DB.skinningSeconds)
 	end
 end
 

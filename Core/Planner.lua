@@ -822,10 +822,10 @@ function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
 	for _, k in ipairs(ns.Kinds) do
 		local rank, source = ranks[k.kind], Source(k)
 		if rank and not k.farmOnly and source.EachStop then
-			source.EachStop(uiMapID, function(required, skins)
+			source.EachStop(uiMapID, function(required, ups, seconds)
 				local chance = ns.Skills.Chance(rank, required)
 				if rank >= required and (chance > 0 or not skipNoSkillUp) then
-					Add(skins * chance, skins * ns.DB.skinningSeconds)
+					Add(ups * chance, seconds)
 				end
 			end)
 		elseif rank and not k.farmOnly then
@@ -917,14 +917,15 @@ function Planner.FishingZones(rank, limit, yield, query)
 			local name = Planner.ZoneName(uiMapID)
 			if not query or name:lower():find(query, 1, true) then
 				-- The skills the zone's waters span: from its lowest level, where casts start to land, to where every
-				-- cast in its highest lands. Starting waters have negative bases in classic-db: any skill fishes there.
+				-- cast in its highest lands, or the skill cap short of that. Starting waters have negative bases in
+				-- classic-db: any skill fishes there.
 				zones[#zones + 1] = {
 					uiMapID = uiMapID,
 					name = name,
 					best = best,
 					hostile = (ns.ZoneFactions[uiMapID] or faction) ~= faction,
 					lowest = math.max(1, low),
-					highest = ns.Skills.FishingSure(high),
+					highest = math.min(ns.Skills.MAX, ns.Skills.FishingSure(high)),
 					catch = ns.Skills.FishingCatch(rank, best),
 				}
 			end

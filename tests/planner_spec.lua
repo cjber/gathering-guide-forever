@@ -605,7 +605,8 @@ end
 -- Use the closest fishable area level, including a subzone, and estimate only the displayed trips.
 do
 	local calls = {}
-	ns.FishingLevels = { [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205 } }
+	ns.FishingLevels =
+		{ [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205, [1] = 330 } }
 	ns.ZoneFactions = {}
 	UnitFactionGroup = function()
 		return "Alliance"
@@ -631,6 +632,8 @@ do
 	-- A negative classic-db base reads as skill 1 and catches for certain, every cast landing from its own level.
 	assert(fishingRanks[3].uiMapID == 1 and fishingRanks[3].lowest == 1 and fishingRanks[3].highest == 25)
 	assert(fishingRanks[3].catch == 1)
+	local deep = ns.Planner.FishingZones(300, nil, nil, "4")[1]
+	assert(deep.lowest == 205 and deep.highest == ns.Skills.MAX, "a range never runs past the skill cap")
 
 	-- The other faction's waters rank last, and starting waters keep their own bases apart.
 	H.Load(ns, "Data/FishingLevels.lua")
