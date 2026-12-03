@@ -783,6 +783,33 @@ function Planner.Zone(uiMapID, ranks, skipNoSkillUp, yield)
 	return zone and Planner.Reach(zone)
 end
 
+-- The highest rate Planner.Plan can give a zone, found without solving its loop: the rate with no walking at all. A
+-- dense loop can be any run of the loop, so its ceiling is the better of the zone's best node by gain per second of
+-- gathering and all its nodes inside one respawn time. Zero when no node can raise a skill.
+---@param uiMapID number
+---@param ranks table<string, number>
+---@param skipNoSkillUp boolean
+---@return number
+function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
+	local gain, gathering, best = 0, 0, 0
+	for _, node in ipairs(Planner.Eligible(Planner.Place(Planner.Nodes(uiMapID, ranks)), ranks, skipNoSkillUp)) do
+		local expected, seconds = Expected(node, ranks), GatherSeconds(node)
+		gain, gathering = gain + expected, gathering + seconds
+		if expected > 0 then
+			best = math.max(best, seconds > 0 and Planner.Rate(expected, seconds) or math.huge)
+		end
+	end
+	if gain == 0 then
+		return 0
+	end
+	local floor = ns.DB.respawnMinutes * 60
+	if ns.DB.denseLoops then
+		return math.max(best, floor > 0 and Planner.Rate(gain, floor) or math.huge)
+	end
+	local seconds = math.max(gathering, floor)
+	return seconds > 0 and Planner.Rate(gain, seconds) or math.huge
+end
+
 ---@param a table
 ---@param b table
 ---@return boolean
@@ -794,9 +821,9 @@ local function Better(a, b)
 end
 
 -- The best zones at these skills, by skill-ups per ten minutes including the trip there, best first, and how many
--- zones can raise a skill at all. A trip only lowers a rate, so zones are taken in order of their rate without it and
--- the search stops once the next one cannot beat the limit-th best with its trip: the answer is exact and most zones
--- never ask Shortest Path for a route. Without a limit every zone is reached.
+-- zones can raise a skill at all. Walking and a trip only lower a rate, so zones are taken in order of their ceiling
+-- and the search stops once the next ceiling cannot beat the limit-th best: the answer is exact, and most zones never
+-- have their loop solved or ask Shortest Path for a route. Without a limit every zone is planned and reached.
 ---@param ranks table<string, number>
 ---@param skipNoSkillUp boolean
 ---@param limit number?
@@ -804,32 +831,40 @@ end
 ---@return table[] zones
 ---@return number total
 function Planner.Best(ranks, skipNoSkillUp, limit, yield)
-	local plans = {}
+	local candidates = {}
 	for _, uiMapID in ipairs(Planner.Zones(ranks)) do
-		local zone = Planner.Plan(uiMapID, ranks, skipNoSkillUp, yield)
+		local ceiling = Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
+		if ceiling > 0 then
+			candidates[#candidates + 1] = { uiMapID = uiMapID, rate = ceiling }
+		end
 		if yield then
 			yield()
 		end
-		if zone and zone.rate > 0 then
-			plans[#plans + 1] = zone
-		end
 	end
-	table.sort(plans, Better)
+	table.sort(candidates, Better)
 	local zones = {}
-	for _, zone in ipairs(plans) do
-		if limit and #zones >= limit and zone.rate < zones[limit].rate then
+	-- Whether a zone at this rate can no longer make the list. The ceiling adds its gains in another order than the
+	-- plan, so it may come out a rounding error below the plan's rate; the margin keeps such a zone in.
+	local function Beaten(rate)
+		return limit and #zones >= limit and rate < zones[limit].rate * (1 - 1e-9)
+	end
+	for _, candidate in ipairs(candidates) do
+		if Beaten(candidate.rate) then
 			break
 		end
-		zones[#zones + 1] = Planner.Reach(zone)
-		table.sort(zones, Better)
+		local zone = Planner.Plan(candidate.uiMapID, ranks, skipNoSkillUp, yield)
+		if zone and zone.rate > 0 and not Beaten(zone.rate) then
+			zones[#zones + 1] = Planner.Reach(zone)
+			table.sort(zones, Better)
+			while limit and #zones > limit do
+				zones[#zones] = nil
+			end
+		end
 		if yield then
 			yield()
 		end
 	end
-	while limit and #zones > limit do
-		zones[#zones] = nil
-	end
-	return zones, #plans
+	return zones, #candidates
 end
 
 -- Rank by the highest fishable level in each zone, including its subzones, with the other faction's territory last.

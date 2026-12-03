@@ -38,11 +38,18 @@ function Skinning.Zones()
 	return zones
 end
 
+-- Each zone's nodes, built once: the data never changes, and a ranking asks for every zone again at each skill-up.
+---@type table<number, GGNode[]>
+local built = {}
+
 ---@param uiMapID number
 ---@return GGNode[]
 function Skinning.Nodes(uiMapID)
-	local nodes, spawns = {}, Load()
-	local names = ns.SkinningNames
+	local spawns = Load()
+	if built[uiMapID] then
+		return built[uiMapID]
+	end
+	local nodes, names = {}, ns.SkinningNames
 	for index, row in ipairs(spawns[uiMapID] or {}) do
 		-- A cluster is named for the creature it holds most of, the lower entry on a tie.
 		local top = 6
@@ -63,6 +70,9 @@ function Skinning.Nodes(uiMapID)
 			line = 393,
 			required = ns.Skills.SkinningRequired(row[5]),
 		}
+	end
+	if spawns[uiMapID] then
+		built[uiMapID] = nodes
 	end
 	return nodes
 end

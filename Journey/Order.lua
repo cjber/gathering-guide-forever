@@ -21,6 +21,11 @@ local SEGMENT = 6
 local EPSILON = 1e-6
 
 local IDENTITY = { "uiMapID", "kind", "coord", "nodeID" }
+-- Both directions round the loop. The solver's inner loops build no tables: a ranking solves every zone's loop, and
+-- garbage made there costs the game as much again to collect.
+local STEPS = { 1, -1 }
+-- The order a kick joins its four runs in.
+local KICK = { 1, 4, 3, 2 }
 
 local function Identity(a, b)
 	for _, key in ipairs(IDENTITY) do
@@ -158,7 +163,7 @@ local function Loop(count, d, sliceTick, initial)
 	-- 2-opt: swaps the edge on one side of a, and the same side of a neighbour c, for the edge a to c and the one
 	-- between the two points left over.
 	local function uncross(a)
-		for _, step in ipairs({ 1, -1 }) do
+		for _, step in ipairs(STEPS) do
 			local b = along(a, step)
 			for _, c in ipairs(near[a]) do
 				local joined = d(a, c)
@@ -182,11 +187,11 @@ local function Loop(count, d, sliceTick, initial)
 	end
 
 	-- Relocate a run by shifting the shorter of the two stretches between it and its destination.
+	local run = {}
 	local function move(first, length, after, head)
 		local start = pos[first] - 1
 		local forward = (pos[after] - pos[first]) % count - length + 1
 		local backward = count - length - forward
-		local run = {}
 		for i = 1, length do
 			local offset = head == first and i - 1 or length - i
 			run[i] = order[(start + offset) % count + 1]
@@ -207,9 +212,14 @@ local function Loop(count, d, sliceTick, initial)
 			end
 			destination = -backward
 		end
-		for i, a in ipairs(run) do
-			put(destination + i - 1, a)
+		for i = 1, length do
+			put(destination + i - 1, run[i])
 		end
+	end
+
+	-- Whether b is in the run of length points starting at a.
+	local function inside(b, a, length)
+		return (pos[b] - pos[a]) % count < length
 	end
 
 	-- Or-opt: carries a short run starting at a to between two other points, either way round.
@@ -218,18 +228,22 @@ local function Loop(count, d, sliceTick, initial)
 			local last = along(a, length - 1)
 			local p, q = along(a, -1), along(last, 1)
 			local saved = d(p, a) + d(last, q) - d(p, q)
-			local function inside(b)
-				return (pos[b] - pos[a]) % count < length
-			end
-			for _, ends in ipairs({ { a, last }, { last, a } }) do
-				local x, y = ends[1], ends[2]
+			for turn = 1, 2 do
+				local x, y = a, last
+				if turn == 2 then
+					x, y = last, a
+				end
 				for _, c in ipairs(near[x]) do
 					if d(x, c) >= saved then
 						break
 					end
-					for _, step in ipairs({ 1, -1 }) do
+					for _, step in ipairs(STEPS) do
 						local e = along(c, step)
-						if not inside(c) and not inside(e) and saved - (d(c, x) + d(y, e) - d(c, e)) > EPSILON then
+						if
+							not inside(c, a, length)
+							and not inside(e, a, length)
+							and saved - (d(c, x) + d(y, e) - d(c, e)) > EPSILON
+						then
 							-- The run goes after u, whose neighbour there takes its far end.
 							local u, head = c, x
 							if step == -1 then
@@ -292,9 +306,10 @@ local function Loop(count, d, sliceTick, initial)
 		return seed % limit
 	end
 
-	-- Cut four edges and reconnect the four runs in a different order. Only the cut endpoints need waking.
+	-- Cut four edges and reconnect the four runs in a different order. Only the cut endpoints need waking. The new
+	-- order is written into a loop no longer kept, never into best.
+	local cuts, spare = {}, nil
 	local function kick(best)
-		local cuts = {}
 		local offset = pick(count)
 		for i = 1, 4 do
 			local first, last = math.floor((i - 1) * count / 4), math.floor(i * count / 4)
@@ -302,12 +317,13 @@ local function Loop(count, d, sliceTick, initial)
 			wake(best[(offset + cuts[i]) % count + 1], best[(offset + cuts[i] + 1) % count + 1])
 		end
 
-		order = {}
-		for _, i in ipairs({ 1, 4, 3, 2 }) do
+		order, spare = spare or {}, nil
+		local index = 0
+		for _, i in ipairs(KICK) do
 			local last = cuts[i + 1] or cuts[1] + count
 			for j = cuts[i] + 1, last do
 				local a = best[(offset + j) % count + 1]
-				local index = #order + 1
+				index = index + 1
 				order[index], pos[a] = a, index
 				tick()
 			end
@@ -334,10 +350,12 @@ local function Loop(count, d, sliceTick, initial)
 		end
 		local yards = length()
 		if yards < bestYards - EPSILON then
-			best, bestYards = order, yards
+			spare, best, bestYards = best, order, yards
 			if work + 2 * count + visitWork <= limit then
 				rescan()
 			end
+		else
+			spare = order
 		end
 	end
 	return best
