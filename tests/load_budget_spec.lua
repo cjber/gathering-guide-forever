@@ -1,0 +1,71 @@
+-- Every character pays for the data files the addon loads at login, whatever it gathers. Keep them small, and keep
+-- the skinning spawns (about 3 MB) in the load-on-demand data addon that only a skinning plan loads.
+local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)[/\\]") or "."
+local H = dofile(here .. "/harness.lua")
+
+-- Memory the login data may take, measured as Lua heap growth. About 60 KB today; the skinning spawns alone are 3 MB.
+local BUDGET_KB = 256
+local DATA_ADDON = "GatheringGuideForever_Skinning"
+
+local function Files(toc)
+	local files = {}
+	for line in toc:gmatch("[^\r\n]+") do
+		if not line:find("^#") and line:find("%.lua$") then
+			files[#files + 1] = (line:gsub("\\", "/"))
+		end
+	end
+	return files
+end
+
+local ns = H.Namespace()
+collectgarbage("collect")
+local before = collectgarbage("count")
+local loaded = 0
+for _, file in ipairs(Files(H.Read("GatheringGuideForever.toc"))) do
+	if file:find("^Data/") then
+		H.Load(ns, file)
+		loaded = loaded + 1
+	end
+end
+collectgarbage("collect")
+local used = collectgarbage("count") - before
+assert(loaded > 0, "the login TOC loads its data files")
+assert(
+	used <= BUDGET_KB,
+	("login data takes %.0f KB, over the %d KB budget: move it to a load-on-demand addon"):format(used, BUDGET_KB)
+)
+
+local child = H.Read(DATA_ADDON .. "/" .. DATA_ADDON .. ".toc")
+assert(child:find("\n## LoadOnDemand: 1\n", 1, true), "the skinning data loads on demand")
+assert(child:find("\n## Dependencies: GatheringGuideForever\n", 1, true), "and only with the addon it feeds")
+
+-- The data loads on the first skinning call, once, through a receiver that exists only while it loads.
+local loads = {}
+C_AddOns = {
+	LoadAddOn = function(name)
+		loads[#loads + 1] = name
+		for _, file in ipairs(Files(child)) do
+			H.Load({}, DATA_ADDON .. "/" .. file)
+		end
+		return true
+	end,
+}
+GatheringGuideForever = {}
+H.Load(ns, "Locales/enUS.lua", "Core/Skills.lua", "Core/Skinning.lua")
+assert(#loads == 0 and ns.SkinningSpawns == nil, "loading the addon leaves the skinning data alone")
+local zones = ns.Skinning.Zones()
+assert(#loads == 1 and loads[1] == DATA_ADDON, "the first skinning call loads the data addon")
+assert(#zones > 0 and next(ns.SkinningYields), "the data addon hands over the spawns and yields")
+assert(GatheringGuideForever.ReceiveData == nil, "the receiver goes once the data is in")
+local node = ns.Skinning.Nodes(zones[1])[1]
+assert(next(ns.Skinning.Yields(node)) and #loads == 1, "later calls use the loaded data")
+
+-- A missing or failed data addon leaves skinning with no spawns instead of an error.
+local empty = H.Namespace()
+C_AddOns.LoadAddOn = function()
+	return false, "MISSING"
+end
+H.Load(empty, "Core/Skinning.lua")
+assert(#empty.Skinning.Zones() == 0 and #empty.Skinning.Nodes(1429) == 0, "no data, no skinning zones")
+
+print(("load_budget_spec ok: login data %.0f KB of %d KB"):format(used, BUDGET_KB))

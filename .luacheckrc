@@ -14,6 +14,8 @@ exclude_files = {
 }
 ignore = { "212/_.*" } -- unused arguments prefixed with _
 globals = {
+	-- Core/API.lua publishes it; Core/Skinning.lua sets its data receiver while the skinning data addon loads.
+	"GatheringGuideForever",
 	"GatheringGuideForeverDB",
 	"GatheringGuideForeverCharDB",
 	"SLASH_GATHERINGGUIDEFOREVER1",

@@ -12,11 +12,14 @@
 -- map coordinates), expected skinnable creatures, lowest and highest template level, then each creature
 -- entry followed by its expected creatures (a random spawn point counts each of its entries by chance).
 
----@type string, GGNamespace
-local _, ns = ...
+-- Loaded on demand: GatheringGuideForever's Skinning.Load sets the receiver around LoadAddOn.
+local receive = GatheringGuideForever and GatheringGuideForever.ReceiveData
+if not receive then
+	return
+end
 
 -- stylua: ignore
-ns.SkinningSpawns = {
+receive("SkinningSpawns", {
 	[1411] = {
 		{ 0.0536, 0.3085, 1, 1, 1, 2620, 1, },
 		{ 0.1542, 0.3010, 1, 1, 1, 2620, 1, },
@@ -21205,4 +21208,4 @@ ns.SkinningSpawns = {
 		{ 0.1584, 0.8952, 1, 62, 62, 5320, 1, },
 		{ 0.1656, 0.6965, 1, 62, 62, 5320, 1, },
 	},
-}
+})

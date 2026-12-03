@@ -1,5 +1,9 @@
 package-as: GatheringGuideForever
 
+# Skinning's spawn data is a load-on-demand addon, so characters that never plan skinning never load it.
+move-folders:
+  GatheringGuideForever/GatheringGuideForever_Skinning: GatheringGuideForever_Skinning
+
 manual-changelog:
   filename: .release-notes.md
   markup-type: markdown

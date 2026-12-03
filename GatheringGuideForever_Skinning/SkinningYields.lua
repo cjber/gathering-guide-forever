@@ -4,10 +4,13 @@
 -- Trade Goods / Leather items and names from wago.tools Forever 1.60.1.71139 Item and ItemSparse.
 -- Only unconditional loot is counted. Multiply mean stack by chance, including the loot group roll.
 
----@type string, GGNamespace
-local _, ns = ...
+-- Loaded on demand: GatheringGuideForever's Skinning.Load sets the receiver around LoadAddOn.
+local receive = GatheringGuideForever and GatheringGuideForever.ReceiveData
+if not receive then
+	return
+end
 
-ns.SkinningYields = {
+receive("SkinningYields", {
 	[113] = {
 		["Light Leather"] = 0.392962,
 		["Ruined Leather Scraps"] = 0.607038,
@@ -3919,74 +3922,4 @@ ns.SkinningYields = {
 		["Rugged Leather"] = 0.792958,
 		["Thick Leather"] = 0.16338,
 	},
-}
-
-ns.SkinningItemSkills = {
-	["Black Dragonscale"] = 260,
-	["Black Whelp Scale"] = 80,
-	["Blue Dragonscale"] = 255,
-	["Chimera Leather"] = 250,
-	["Deviate Scale"] = 60,
-	["Devilsaur Leather"] = 275,
-	["Frostsaber Leather"] = 280,
-	["Green Dragonscale"] = 210,
-	["Green Whelp Scale"] = 175,
-	["Heavy Hide"] = 115,
-	["Heavy Leather"] = 115,
-	["Heavy Scorpid Scale"] = 265,
-	["Heavy Silithid Carapace"] = 300,
-	["Light Hide"] = 1,
-	["Light Leather"] = 1,
-	["Light Silithid Carapace"] = 295,
-	["Medium Hide"] = 10,
-	["Medium Leather"] = 10,
-	["Perfect Deviate Scale"] = 60,
-	["Red Dragonscale"] = 290,
-	["Red Whelp Scale"] = 120,
-	["Rugged Hide"] = 215,
-	["Rugged Leather"] = 215,
-	["Ruined Leather Scraps"] = 1,
-	["Scorpid Scale"] = 205,
-	["Shadowcat Hide"] = 190,
-	["Silithid Chitin"] = 285,
-	["Thick Hide"] = 185,
-	["Thick Leather"] = 180,
-	["Thick Wolfhide"] = 205,
-	["Turtle Scale"] = 160,
-	["Warbear Leather"] = 260,
-	["Worn Dragonscale"] = 210,
-}
-
-ns.ItemIDs["Black Dragonscale"] = 15416
-ns.ItemIDs["Black Whelp Scale"] = 7286
-ns.ItemIDs["Blue Dragonscale"] = 15415
-ns.ItemIDs["Chimera Leather"] = 15423
-ns.ItemIDs["Deviate Scale"] = 6470
-ns.ItemIDs["Devilsaur Leather"] = 15417
-ns.ItemIDs["Frostsaber Leather"] = 15422
-ns.ItemIDs["Green Dragonscale"] = 15412
-ns.ItemIDs["Green Whelp Scale"] = 7392
-ns.ItemIDs["Heavy Hide"] = 4235
-ns.ItemIDs["Heavy Leather"] = 4234
-ns.ItemIDs["Heavy Scorpid Scale"] = 15408
-ns.ItemIDs["Heavy Silithid Carapace"] = 20501
-ns.ItemIDs["Light Hide"] = 783
-ns.ItemIDs["Light Leather"] = 2318
-ns.ItemIDs["Light Silithid Carapace"] = 20500
-ns.ItemIDs["Medium Hide"] = 4232
-ns.ItemIDs["Medium Leather"] = 2319
-ns.ItemIDs["Perfect Deviate Scale"] = 6471
-ns.ItemIDs["Red Dragonscale"] = 15414
-ns.ItemIDs["Red Whelp Scale"] = 7287
-ns.ItemIDs["Rugged Hide"] = 8171
-ns.ItemIDs["Rugged Leather"] = 8170
-ns.ItemIDs["Ruined Leather Scraps"] = 2934
-ns.ItemIDs["Scorpid Scale"] = 8154
-ns.ItemIDs["Shadowcat Hide"] = 7428
-ns.ItemIDs["Silithid Chitin"] = 20498
-ns.ItemIDs["Thick Hide"] = 8169
-ns.ItemIDs["Thick Leather"] = 4304
-ns.ItemIDs["Thick Wolfhide"] = 8368
-ns.ItemIDs["Turtle Scale"] = 8167
-ns.ItemIDs["Warbear Leather"] = 15419
-ns.ItemIDs["Worn Dragonscale"] = 8165
+})
