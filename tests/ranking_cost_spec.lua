@@ -7,8 +7,8 @@ local H = dofile(here .. "/harness.lua")
 -- Heap growth one ranking may make. About 9 MB today; a solver that builds tables in its inner loops made 570 MB, and
 -- building every zone's nodes to take their ceilings made 19 MB.
 local GARBAGE_MB = 16
--- What a session of rankings keeps once collected, beyond the spawn data: the shown zones and each zone's last loops.
--- About 3 MB today; keeping every zone's nodes kept 11 MB, and every loop solved in the session grew without end.
+-- What a session of rankings keeps once collected, beyond the spawn data: the shown ranking and each zone's last loops.
+-- About 2 MB today; keeping every zone's nodes kept 11 MB, and keeping every ranking of the session kept 16 MB.
 local RETAINED_MB = 6
 
 local ns = H.Namespace()
@@ -39,7 +39,7 @@ C_AddOns = {
 	end,
 }
 ns.DB.respawnMinutes, ns.DB.skinningSeconds = 10, 30
-ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE = 7, 5
+ns.WALK_YARDS_PER_SECOND, ns.SECONDS_PER_NODE, ns.TOP_ZONES = 7, 5, 2
 -- A zone's map corners as a fixed world rectangle: the cost depends on node counts, not on where zones lie.
 ns.World = {
 	Point = function(_, x, y)
@@ -89,10 +89,27 @@ solved = 0
 ns.Planner.Best(ranks, true, 5)
 assert(solved == 0, "a second ranking solves no loop again")
 
--- A session of skill-ups ranks again at every point. Once collected, the heap holds the last ranking and each zone's
--- last loops, not every node or loop the session made.
+-- A session of skill-ups ranks again at every point, through the cache the views read. Once collected, the heap holds
+-- the recent rankings and each zone's last loops, not every node or loop the session made.
+ns.World.PlayerMap = function()
+	return 1
+end
+C_AddOns.GetAddOnMetadata = function()
+	return "1.0.0"
+end
+debugprofilestop = function()
+	return 0
+end
+local frame = {}
+ns.Defer = function(fn)
+	frame[#frame + 1] = fn
+end
 for rank = 60, 75 do
-	zones = ns.Planner.Best({ Skinning = rank }, true, 5)
+	zones = ns.Planner.Ranking({ Skinning = rank }, true, function() end).zones
+	for _, fn in ipairs(frame) do
+		fn()
+	end
+	frame = {}
 end
 collectgarbage("collect")
 collectgarbage("collect")
@@ -101,7 +118,14 @@ assert(
 	retained <= RETAINED_MB,
 	("a session of rankings keeps %.1f MB, over the %d MB budget"):format(retained, RETAINED_MB)
 )
-assert(#zones == 5, "measured with the last ranking still shown")
+assert(#zones == ns.TOP_ZONES, "measured with the last ranking still shown")
+
+-- Going back to the skill before finds each zone's loop still kept, though the skills between take new loops.
+ns.Planner.Best({ Skinning = 60 }, true, ns.TOP_ZONES)
+ns.Planner.Best({ Skinning = 75 }, true, ns.TOP_ZONES)
+solved = 0
+ns.Planner.Best({ Skinning = 60 }, true, ns.TOP_ZONES)
+assert(solved == 0, "each zone keeps its last two loops")
 
 -- The pruning is exact: every zone's ceiling is at least the rate its plan gives, in every setting that moves either,
 -- and the pruned ranking is the one that plans and reaches every zone.

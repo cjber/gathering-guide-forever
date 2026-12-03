@@ -1190,6 +1190,31 @@ end
 -- Planned numbers, filled in over frames and kept until the skill or a setting changes. The second value is true once
 -- the plan raised an error, so the view says so instead of planning for ever.
 local results, failures = {}, {}
+-- A key holds the skills, settings and map it was planned at, so a skill-up leaves the old plans unread. Each new
+-- ranking key starts a generation, and a frame later, once every shown view has asked again, a result no view asked
+-- for in it is let go with its zones and loops.
+---@type table<string, number>
+local used, generation = {}, 0
+
+---@param key string
+---@param value any
+local function Store(key, value)
+	used[key] = generation
+	results[key] = value
+end
+
+local function NextGeneration()
+	generation = generation + 1
+	local this = generation
+	ns.Defer(function()
+		for key, at in pairs(used) do
+			if at < this then
+				results[key], used[key] = nil, nil
+			end
+		end
+	end)
+end
+
 -- Who asked for a result still being planned: the panel and the tracker can want the same one.
 ---@type table<string, table<fun(), boolean>>
 local waiting = {}
@@ -1210,6 +1235,7 @@ end
 ---@return boolean? failed
 function Planner.Result(key, work, done)
 	if results[key] ~= nil then
+		used[key] = generation
 		return results[key]
 	end
 	if failures[key] then
@@ -1218,7 +1244,7 @@ function Planner.Result(key, work, done)
 	waiting[key] = waiting[key] or {}
 	waiting[key][done] = true
 	Planner.Async(key, work, function(value)
-		results[key] = value
+		Store(key, value)
 		Planned(key)
 	end, function()
 		failures[key] = true
@@ -1228,7 +1254,7 @@ function Planner.Result(key, work, done)
 end
 
 function Planner.ClearResults()
-	results, failures = {}, {}
+	results, failures, used = {}, {}, {}
 end
 
 -- What a plan depends on besides its zone: each profession's skill and node data, the setting and the map the player
@@ -1328,6 +1354,9 @@ function Planner.Ranking(ranks, skip, refresh, all)
 	if all then
 		return Planner.Result("all:" .. key, Rank, refresh)
 	end
+	if key ~= asked then
+		NextGeneration()
+	end
 	asked = key
 	local professions = Professions(ranks)
 	---@type GGRanking?
@@ -1336,7 +1365,7 @@ function Planner.Ranking(ranks, skip, refresh, all)
 		saved = nil
 	end
 	if results[key] == nil and saved and saved.key == key then
-		results[key] = Thaw(saved)
+		Store(key, Thaw(saved))
 	end
 	local ranking, failed = Planner.Result(key, function(yield)
 		local planned = Rank(yield)
