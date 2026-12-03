@@ -8,6 +8,40 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.3.0] - 2026-12-03
+
+<!-- discord-image: docs/screenshots/gathering-zone.png -->
+
+### Added
+
+- Choose the assumed node respawn time in the Gathering settings. If nodes come back on their own timers, you can also turn on shorter loops that gather more per minute.
+- **Find fishing zones and farm recorded pools.** See which zones are closest to your Fishing skill, with estimated catch odds and travel time. Add fish to the farm list to tour pools you have recorded in GatherMate2.
+- **Skinning zones and tours.** Find zones for your Skinning skill, follow a walking tour to places to pull creatures,
+  or add leather and hides to your farm list. Set the time you expect to spend killing and skinning each creature.
+- **Open Gathering Guide from other addons.** Compatible addons can send items to your farm list or open the zone ranking for a skill goal.
+
+### Changed
+
+- Mining and herbalism loops take less walking: the loop search tries more moves and starts again from each better loop.
+- **The farm list estimates how much each node gives.** A route through Wilted Peacebloom, Stunted Silverleaf or Poor Copper Veins now accounts for their smaller yields.
+- Skinning's creature spawn data ships as its own load-on-demand addon, Gathering Guide Forever - Skinning data, which
+  loads the first time you plan skinning. Characters that never plan skinning skip its memory and load time.
+- Gathering Guide Forever has its own icon, a gold pickaxe, in the addon list and on its pages.
+
+### Fixed
+
+- Skinning stops and the tracker name the creatures to skin, such as Stonetusk Boar, instead of a level, and the
+  creature counts are whole numbers.
+- The fishing ranking puts your own faction's waters first and orders starting waters by their own fishing level, so
+  Alliance characters no longer see Durotar and Mulgore at the top.
+- A tour of a zone across the sea starts with the trip there, by ship, flight or portal, then walks the loop once you
+  arrive, instead of saying there is no way there.
+- The zone ranking shows in a fraction of the time and no longer makes the game collect hundreds of megabytes of
+  memory: it skips zones that cannot make the list and its loop search reuses its working memory.
+- A skinning ranking no longer keeps every zone's spawns in memory, and makes half the garbage it did.
+- The first open after an update no longer shows the previous version's zone rows, such as "Level 15" in place of creature names.
+- Fishing cards show the catch chance at your skill and each zone's fishing skill range, such as 1-75 for Loch Modan.
+
 ## [0.2.5] - 2026-11-30
 
 ### Changed
