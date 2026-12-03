@@ -1304,7 +1304,7 @@ end
 ---@param ranking GGRanking
 ---@param key string
 ---@param professions string
----@param version string
+---@param version string?
 ---@return GGRanking
 local function Freeze(ranking, key, professions, version)
 	local zones = {}
