@@ -68,8 +68,12 @@ if not child then
 	childDir = H.root .. "/../" .. DATA_ADDON
 	child = assert(ReadFile(childDir .. "/" .. DATA_ADDON .. ".toc"), "find the skinning data addon")
 end
-assert(child:find("\n## LoadOnDemand: 1\n", 1, true), "the skinning data loads on demand")
-assert(child:find("\n## Dependencies: GatheringGuideForever\n", 1, true), "and only with the addon it feeds")
+local metadata = {}
+for key, value in child:gmatch("##%s*([%w%-]+)%s*:%s*([^\r\n]-)%s*[\r\n]") do
+	metadata[key] = value
+end
+assert(metadata.LoadOnDemand == "1", "the skinning data loads on demand:\n" .. child:sub(1, 400))
+assert(metadata.Dependencies == "GatheringGuideForever", "and only with the addon it feeds")
 
 -- What the client does on LoadAddOn: run the data addon's files once, later calls return true without running them.
 local loads, childRan = {}, false
