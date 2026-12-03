@@ -17,6 +17,23 @@ local function Files(toc)
 	return files
 end
 
+-- Every file the login TOC loads is compiled at login, even one that returns at once, so its source counts too.
+-- About 240 KB today; the skinning spawns alone are 1 MB of source.
+local SOURCE_BUDGET_KB = 400
+local source = 0
+for _, file in ipairs(Files(H.Read("GatheringGuideForever.toc"))) do
+	-- The packaged TOC also lists the embedded ForeverCore, which is not in the checkout.
+	local handle = io.open(H.root .. "/" .. file, "rb")
+	if handle then
+		source = source + handle:seek("end")
+		handle:close()
+	end
+end
+assert(
+	source / 1024 <= SOURCE_BUDGET_KB,
+	("login TOC loads %.0f KB of source, over the %d KB budget"):format(source / 1024, SOURCE_BUDGET_KB)
+)
+
 local ns = H.Namespace()
 collectgarbage("collect")
 local before = collectgarbage("count")
@@ -67,5 +84,12 @@ C_AddOns.LoadAddOn = function()
 end
 H.Load(empty, "Core/Skinning.lua")
 assert(#empty.Skinning.Zones() == 0 and #empty.Skinning.Nodes(1429) == 0, "no data, no skinning zones")
+local tries = 0
+C_AddOns.LoadAddOn = function()
+	tries = tries + 1
+	return false, "DISABLED"
+end
+empty.Skinning.Zones()
+assert(tries == 1 and empty.SkinningSpawns == nil, "a failed load is tried again on the next skinning call")
 
 print(("load_budget_spec ok: login data %.0f KB of %d KB"):format(used, BUDGET_KB))

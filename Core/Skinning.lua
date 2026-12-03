@@ -11,17 +11,18 @@ ns.Skinning = Skinning
 local DATA_ADDON = "GatheringGuideForever_Skinning"
 
 -- Loads the spawn data the first time skinning needs it. The data addon hands its tables to the receiver,
--- which exists only while it loads; if the addon is missing or fails, skinning has no spawns to plan.
+-- which exists only while it loads. While the addon is missing or disabled, skinning has no spawns to plan, and
+-- the next call tries again, so enabling it works without a reload.
+---@return table<number, number[][]>
 local function Load()
 	if not ns.SkinningSpawns then
-		ns.SkinningSpawns, ns.SkinningYields = {}, {}
 		GatheringGuideForever.ReceiveData = function(key, value)
 			ns[key] = value
 		end
 		C_AddOns.LoadAddOn(DATA_ADDON)
 		GatheringGuideForever.ReceiveData = nil
 	end
-	return ns.SkinningSpawns
+	return ns.SkinningSpawns or {}
 end
 
 function Skinning.Zones()
