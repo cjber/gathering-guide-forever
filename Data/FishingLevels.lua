@@ -51,3 +51,24 @@ ns.FishingLevels = {
 	[1457] = { [0] = -20 },
 	[1458] = { [0] = -20 },
 }
+
+-- AreaTable FactionGroupMask of each zone's top-level area: whose territory it is.
+ns.ZoneFactions = {
+	[1411] = "Horde",
+	[1412] = "Horde",
+	[1413] = "Horde",
+	[1420] = "Horde",
+	[1421] = "Horde",
+	[1426] = "Alliance",
+	[1429] = "Alliance",
+	[1432] = "Alliance",
+	[1436] = "Alliance",
+	[1438] = "Alliance",
+	[1439] = "Alliance",
+	[1453] = "Alliance",
+	[1454] = "Horde",
+	[1455] = "Alliance",
+	[1456] = "Horde",
+	[1457] = "Alliance",
+	[1458] = "Horde",
+}

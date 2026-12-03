@@ -220,10 +220,16 @@ assert(#found == 2 and found[1].name == "Arathi Highlands" and found[2].uiMapID 
 assert(#ns.Planner.SearchZones("hillsbrad", { Mining = 40 }) == 0)
 assert(#ns.Planner.SearchZones("(", both) == 0, "typed text is not a pattern")
 
--- Best asks for a route only to the zones that can still make the list, and the trip counts in the order. It also says
--- how many zones can raise a skill.
-local rates, reached = { [1] = 30, [2] = 20, [3] = 10, [4] = 9, [5] = 8, [6] = 0 }, 0
+-- Best solves the loop of and asks for a route to only the zones that can still make the list, and the trip counts in
+-- the order. It also says how many zones can raise a skill.
+local rates, reached, plannedZones = { [1] = 30, [2] = 20, [3] = 10, [4] = 9, [5] = 8, [6] = 0 }, 0, {}
+local realCeiling = ns.Planner.Ceiling
+-- A ceiling over the planned rate: walking lowers zone 2 from 25 to 20.
+ns.Planner.Ceiling = function(uiMapID)
+	return uiMapID == 2 and 25 or rates[uiMapID]
+end
 ns.Planner.Plan = function(uiMapID)
+	plannedZones[#plannedZones + 1] = uiMapID
 	return { uiMapID = uiMapID, rate = rates[uiMapID], expected = rates[uiMapID] }
 end
 ns.Planner.Reach = function(zone)
@@ -237,9 +243,12 @@ end
 local top, total = real.Best({ Mining = 38 }, true, 2)
 assert(top[1].uiMapID == 2 and top[2].uiMapID == 3 and total == 5, "a far zone drops below the near ones")
 assert(top[1].rate == 20 and reached == 3, "zones that cannot beat the list are never reached: " .. reached)
-reached = 0
+assert(table.concat(plannedZones, ",") == "1,2,3", "nor planned, by their ceiling: " .. table.concat(plannedZones, ","))
+reached, plannedZones = 0, {}
 local every = real.Best({ Mining = 38 }, true)
 assert(#every == 5 and reached == 5 and every[5].uiMapID == 1, "without a limit every zone is reached")
+assert(#plannedZones == 5, "and every zone that can raise a skill planned")
+ns.Planner.Ceiling = realCeiling
 
 -- The ranking is planned once: reopening reads memory, a fresh session reads the character's saved variables, and a
 -- changed skill, GatherMate2 data, map or addon version plans again while the saved ranking stands in.
@@ -592,6 +601,10 @@ end
 do
 	local calls = {}
 	ns.FishingLevels = { [1] = { [0] = -70 }, [2] = { [0] = 55 }, [3] = { [0] = 55, [200] = 130 }, [4] = { [0] = 205 } }
+	ns.ZoneFactions = {}
+	UnitFactionGroup = function()
+		return "Alliance"
+	end
 	ns.World = {
 		PlayerMap = function()
 			return 2
@@ -612,6 +625,28 @@ do
 	-- A negative classic-db base reads as level 1 and catches for certain.
 	assert(fishingRanks[3].uiMapID == 1 and fishingRanks[3].level == 1 and fishingRanks[3].base == 1)
 	assert(fishingRanks[3].catch == 1)
+
+	-- The other faction's waters rank last, and starting waters keep their own bases apart.
+	H.Load(ns, "Data/FishingLevels.lua")
+	ns.World.PlayerMap = function()
+		return 1453
+	end
+	local function Order(faction)
+		UnitFactionGroup = function()
+			return faction
+		end
+		local listed, seen = ns.Planner.FishingZones(29), {}
+		for i, zone in ipairs(listed) do
+			seen[i] = ns.ZoneFactions[zone.uiMapID] or "contested"
+		end
+		return listed, table.concat(seen, " ")
+	end
+	local alliance, factions = Order("Alliance")
+	assert(not factions:find("Horde.*Alliance"), "no Horde zone above an Alliance one: " .. factions)
+	assert(alliance[1].best == -20 and ns.ZoneFactions[alliance[1].uiMapID] == "Alliance", "Alliance waters first")
+	assert(ns.ZoneFactions[alliance[#alliance].uiMapID] == "Horde", "Durotar and Mulgore stay listed, last")
+	local horde, hordeFactions = Order("Horde")
+	assert(#horde == #alliance and not hordeFactions:find("Alliance.*Horde"), "and the same for the Horde")
 end
 
 -- A mixed school contributes each requested fish once per visit, alongside ore.
@@ -693,6 +728,10 @@ do
 	fish.MapFocus = { Sync = function() end }
 	fish.On = function() end
 	fish.World.Player = function() end
+	-- Standing in the zone, the tour walks its loop at once.
+	fish.World.PlayerMap = function()
+		return 2
+	end
 	fish.Session = { Begin = function() end, SkillUps = function() end, End = function() end }
 	GetServerTime = function()
 		return 1

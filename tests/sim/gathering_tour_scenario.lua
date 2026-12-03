@@ -12,6 +12,8 @@ scenario("zones, a tour in the tracker and the pages with planned zones", {
 	sim:login()
 	-- On the continent the zones below are placed on.
 	sim.world.player.instance = 0
+	-- In Arathi Highlands, so its tour walks the loop at once instead of travelling there first.
+	sim.world.player.map = 1417
 
 	-- Copper, tin, iron and dark iron, so the table shows grey, green, orange and out of reach at mining 146. A coord is
 	-- x and y in ten thousandths.

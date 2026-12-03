@@ -23,6 +23,7 @@ scenario("skinning ranks bundled spawns and starts a tour", {
 	end
 	-- The simulator places the shipped Elwynn Forest clusters on the continent.
 	sim.world.maps[1429] = { name = "Elwynn Forest", parent = 1415, mapType = 3 }
+	sim.world.player.map = 1429
 	G.C_Map.GetWorldPosFromMapPos = function(map, pos)
 		if map == 1429 then
 			local x, y = pos:GetXY()
@@ -75,7 +76,11 @@ scenario("skinning ranks bundled spawns and starts a tour", {
 	sim:click(zone)
 	sim:advance(3)
 	assert(G.C_AddOns.IsAddOnLoaded(data), "the first skinning plan loads the spawn data")
-	assert(route and #route > 1 and route[1].title:find("Level ", 1, true) == 1)
+	-- Each stop is named for its creatures, never a bare level.
+	assert(route and #route > 1, "the tour walks a loop")
+	for _, stop in ipairs(route) do
+		assert(stop.title ~= "" and not stop.title:find("Level %d"), stop.title)
+	end
 	local tracker = assert(G.GatheringGuideForeverObjectiveTracker)
 	local function pullLine(frame)
 		for _, region in ipairs({ frame:GetRegions() }) do

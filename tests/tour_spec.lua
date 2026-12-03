@@ -281,6 +281,61 @@ assert(#routes == whole and Tour.Progress().laps == 1, "the loop is not sent aga
 assert(Tour.Progress().pos == 1, "and the next stop is its first")
 ShortestPathForever.API.minor = nil
 
+-- From another zone, as Stormwind is from Darkshore, the journey travels to the loop's first stop by boat or flight,
+-- since no walk crosses the sea, and walks the loop once there.
+do
+	local policies = {}
+	ShortestPathForever.API.NavigateRoute = function(_, stops, options)
+		routes[#routes + 1], policies[#routes + 1] = stops, options.policy
+		return true
+	end
+	ns.World.PlayerMap = function()
+		return 1453
+	end
+	local before = #routes
+	assert(Tour.Start({ kind = "Mining", uiMapID = 1, name = "Far", order = loop }))
+	assert(#routes == before + 1 and #routes[#routes] == 1, "one stop to travel to")
+	assert(policies[#routes] == "normal", "by any travel, not on foot")
+	assert(Tour.Progress().visited == 0, "reaching the zone gathers nothing")
+	ns.World.PlayerMap = function()
+		return 1
+	end
+	observer("arrived", 1, routes[#routes][1])
+	assert(#routes == before + 2 and #routes[#routes] == 6 and policies[#routes] == "walking", "then the walking loop")
+	assert(Tour.Progress().visited == 0 and routes[#routes][1].x == routes[before + 1][1].x, "from the stop it reached")
+	observer("arrived", 1, routes[#routes][1])
+	assert(Tour.Progress().visited == 1, "and the loop's arrivals count")
+	Tour.Stop()
+
+	-- Already in the zone, the tour walks its loop at once.
+	before = #routes
+	assert(Tour.Start({ kind = "Mining", uiMapID = 1, name = "Near", order = loop }))
+	assert(#routes == before + 1 and #routes[#routes] == 6 and policies[#routes] == "walking", "no trip in the zone")
+	Tour.Stop()
+
+	-- A tour stopped between reaching the zone and the deferred hand-over sends no loop and counts no visit.
+	local queued = {}
+	ns.Defer = function(fn)
+		queued[#queued + 1] = fn
+	end
+	ns.World.PlayerMap = function()
+		return 1453
+	end
+	assert(Tour.Start({ kind = "Mining", uiMapID = 1, name = "Far", order = loop }))
+	before = #routes
+	observer("arrived", 1, routes[#routes][1])
+	Tour.Stop()
+	for _, fn in ipairs(queued) do
+		fn()
+	end
+	assert(#routes == before and not Tour.Active(), "a stopped tour sends nothing after its trip")
+	ns.Defer = function(fn)
+		fn()
+	end
+	ns.World.PlayerMap = function() end
+	ShortestPathForever.API.NavigateRoute = navigate
+end
+
 -- A blocked journey and a missing API refuse the start with a reason.
 ShortestPathForever.API.JourneyState = function()
 	return { blocked = "combat" }

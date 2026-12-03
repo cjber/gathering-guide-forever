@@ -125,6 +125,23 @@ function Nav.Route(stops, bare, loop)
 	return true
 end
 
+-- Starts a journey to one stop by any travel Shortest Path Forever offers: flights, boats and portals included. A
+-- tour's loop walks, but reaching its zone from another continent cannot. Returns whether it started, and why not.
+---@param stop {map: number, x: number, y: number, title: string?}
+---@return boolean ok
+---@return string? reason
+function Nav.Travel(stop)
+	local api = API()
+	if not Nav.Available() or not api then
+		return false, "unavailable"
+	end
+	local ok, result = pcall(api.NavigateRoute, Nav.OWNER, { stop }, { policy = "normal" })
+	if not ok or result ~= true then
+		return false, ok and "refused" or "error"
+	end
+	return true
+end
+
 -- Calls callback(phase, index, stop) as the journey reaches and settles on each stop. Returns the unsubscribe function.
 ---@param callback fun(phase: string, index: number, stop: table)
 ---@return fun()

@@ -15,7 +15,7 @@ local DATA_ADDON = "GatheringGuideForever_Skinning"
 ---@param key string
 ---@param value table
 function Skinning.Receive(key, value)
-	if key == "SkinningSpawns" or key == "SkinningYields" then
+	if key == "SkinningSpawns" or key == "SkinningYields" or key == "SkinningNames" then
 		ns[key] = value
 	end
 end
@@ -38,12 +38,26 @@ function Skinning.Zones()
 	return zones
 end
 
+-- Each zone's nodes, built once: the data never changes, and a ranking asks for every zone again at each skill-up.
+---@type table<number, GGNode[]>
+local built = {}
+
 ---@param uiMapID number
 ---@return GGNode[]
 function Skinning.Nodes(uiMapID)
-	local nodes = {}
-	for index, row in ipairs(Load()[uiMapID] or {}) do
-		local levels = row[4] == row[5] and tostring(row[5]) or ("%d-%d"):format(row[4], row[5])
+	local spawns = Load()
+	if built[uiMapID] then
+		return built[uiMapID]
+	end
+	local nodes, names = {}, ns.SkinningNames
+	for index, row in ipairs(spawns[uiMapID] or {}) do
+		-- A cluster is named for the creature it holds most of, the lower entry on a tie.
+		local top = 6
+		for i = 8, #row - 1, 2 do
+			if row[i + 1] > row[top + 1] then
+				top = i
+			end
+		end
 		nodes[index] = {
 			uiMapID = uiMapID,
 			kind = "Skinning",
@@ -52,12 +66,25 @@ function Skinning.Nodes(uiMapID)
 			x = row[1],
 			y = row[2],
 			skins = row[3],
-			name = ns.L["Level %s"]:format(levels),
+			name = names[row[top]],
 			line = 393,
 			required = ns.Skills.SkinningRequired(row[5]),
 		}
 	end
+	if spawns[uiMapID] then
+		built[uiMapID] = nodes
+	end
 	return nodes
+end
+
+-- Calls back with each creature in a node's cluster: its name and how many of it the cluster is expected to hold.
+---@param node GGNode
+---@param callback fun(name: string, expected: number)
+function Skinning.EachCreature(node, callback)
+	local row = Load()[node.uiMapID][node.nodeID]
+	for i = 6, #row - 1, 2 do
+		callback(ns.SkinningNames[row[i]], row[i + 1])
+	end
 end
 
 ---@param node GGNode

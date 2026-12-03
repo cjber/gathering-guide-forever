@@ -497,7 +497,7 @@
     },
     {
       "source": "Journey/Tour.lua",
-      "sha256": "9605ce11c97b3f4303f6bba566236dca67c7141f5d0ae45c2a27917ccd20a5d6",
+      "sha256": "781b19b9d2d033a692ac634824a04847bcfa0ecb9b4534a62f526b8dbeef1cbd",
       "review": "Tour.Reason feeds the GameFontDisableSmall footerText on a failed tour start (UI/Panel.lua) and the status objective line Tracker.Blocks adds while a tour is not running, in ObjectiveTrackerLineFont. Neither caller changes the font after setting the text. Tour.Describe goes only to the report text.",
       "bindings": [
         {
@@ -636,33 +636,6 @@
           "font": "ObjectiveTrackerLineFont",
           "widget": "ObjectiveTracker default objective line Text",
           "phrase": "Pull here: %s"
-        }
-      ]
-    },
-    {
-      "source": "Core/Skinning.lua",
-      "sha256": "053d6f26b91ac4eebcae1f7524049c6ea0b3d7067ff2c94192f14e1874194549",
-      "review": "Skinning.Nodes supplies the level label to the panel node Name, the overview card Lines, the next-zone place Names and the tracker next-stop objective line. The panel widgets set their font once in Build and tint text in Fill. The tracker uses ObjectiveTrackerLineFont. Tooltip and route labels are outside these bound widgets.",
-      "bindings": [
-        {
-          "font": "GameFontHighlight",
-          "widget": "RowTypes.node Name",
-          "phrase": "Level %s"
-        },
-        {
-          "font": "GameFontHighlightSmall",
-          "widget": "RowTypes.place Names",
-          "phrase": "Level %s"
-        },
-        {
-          "font": "ObjectiveTrackerLineFont",
-          "widget": "ObjectiveTracker default objective line Text",
-          "phrase": "Level %s"
-        },
-        {
-          "font": "GameFontHighlightSmall",
-          "widget": "RowTypes.card Lines",
-          "phrase": "Level %s"
         }
       ]
     }

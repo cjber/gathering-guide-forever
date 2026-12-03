@@ -49,6 +49,24 @@ def fishing_levels(dump, maps, assignments, areas):
     return result
 
 
+# AreaTable FactionGroupMask: the faction whose territory a zone is. Zones with neither are contested.
+FACTIONS = {2: "Alliance", 4: "Horde"}
+
+
+def zone_factions(maps, assignments, areas):
+    """Each zone's faction, from the top-level area its UiMap draws."""
+    zones = {int(row["ID"]) for row in records(maps) if row["Type"] == "3"}
+    rows = {int(row["ID"]): row for row in records(areas)}
+    result = {}
+    for row in records(assignments):
+        zone, area = int(row["UiMapID"]), rows.get(int(row["AreaID"]))
+        if zone in zones and area and area["ParentAreaID"] == "0":
+            faction = FACTIONS.get(int(area["FactionGroupMask"]))
+            if faction:
+                result[zone] = faction
+    return result
+
+
 def successful_opens(low, high):
     # Loot::Release rolls a fresh threshold after every catch.
     remaining, mean = 1.0, 0.0
@@ -131,6 +149,14 @@ def main():
     for zone, areas in sorted(levels.items()):
         values = ", ".join(f"[{area}] = {level}" for area, level in sorted(areas.items()))
         level_lua.append(f"\t[{zone}] = {{ {values} }},")
+    level_lua.append("}")
+    level_lua += [
+        "",
+        "-- AreaTable FactionGroupMask of each zone's top-level area: whose territory it is.",
+        "ns.ZoneFactions = {",
+    ]
+    factions = zone_factions(args.maps, args.assignments, args.areas)
+    level_lua += [f"\t[{zone}] = {json.dumps(factions[zone])}," for zone in sorted(factions) if zone in levels]
     level_lua.append("}")
     names = {int(row["ID"]): row["Display_lang"] for row in records(args.items) if int(row["ID"]) in FISH}
     pools = list(fishing_pools(args.dump, args.constants))

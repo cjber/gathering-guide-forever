@@ -455,6 +455,9 @@ do
 		return work(function() end)
 	end
 	ns.FishingLevels = { [1426] = { [0] = 55, [1] = 130 } }
+	UnitFactionGroup = function()
+		return "Alliance"
+	end
 	ns.Panel.SetView("overview")
 	local specs = ns.Panel.OverviewSpecs(Nothing)
 	assert(Find(specs, "header", "Fishing zones").trailing == "40.0 skill-ups per 10 min")

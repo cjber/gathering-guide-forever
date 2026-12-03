@@ -98,7 +98,16 @@ local function Submit()
 		local node = tour.order[index]
 		stops[i] = { map = node.uiMapID, x = node.x, y = node.y, title = node.name }
 	end
-	local ok, why = ns.Navigation.Route(stops, db.onlyGatheringPins, loop)
+	-- From outside the zone, the journey first travels to the loop's first stop by any means, then walks the loop.
+	local here = ns.World.PlayerMap()
+	tour.travel = not tour.reached and here ~= nil and here ~= tour.uiMapID or nil
+	local ok, why
+	if tour.travel then
+		batch, loop = { batch[1] }, false
+		ok, why = ns.Navigation.Travel(stops[1])
+	else
+		ok, why = ns.Navigation.Route(stops, db.onlyGatheringPins, loop)
+	end
 	if not ok then
 		tour.status = ns.Navigation.State().blocked and "blocked" or why or "refused"
 		return false
@@ -170,6 +179,18 @@ local function Observed(phase, index)
 		return
 	end
 	if phase ~= "arrived" then
+		return
+	end
+	if state.travel then
+		-- In the zone at the loop's first stop: walk the loop from there.
+		local tour = state
+		tour.reached = true
+		ns.Defer(function()
+			if state == tour then
+				Submit()
+				Notify()
+			end
+		end)
 		return
 	end
 	state.visited = state.visited + 1
