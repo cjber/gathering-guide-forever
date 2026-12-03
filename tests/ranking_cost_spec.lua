@@ -84,4 +84,53 @@ ns.Planner.Best(ranks, true, 5)
 assert(solved == 0, "a second ranking solves no loop again")
 assert(ns.Skinning.Nodes(zones[1].uiMapID) == ns.Skinning.Nodes(zones[1].uiMapID), "a zone's nodes are built once")
 
+-- The pruning is exact: every zone's ceiling is at least the rate its plan gives, in every setting that moves either,
+-- and the pruned ranking is the one that plans and reaches every zone.
+ns.Order.Begin = begin
+local function Unpruned(skip)
+	local all = {}
+	for _, uiMapID in ipairs(ns.Planner.Zones(ranks)) do
+		local zone = ns.Planner.Plan(uiMapID, ranks, skip)
+		if zone and zone.rate > 0 then
+			zone.planned = zone.rate
+			all[#all + 1] = ns.Planner.Reach(zone)
+		end
+	end
+	table.sort(all, function(a, b)
+		if a.rate ~= b.rate then
+			return a.rate > b.rate
+		end
+		return a.uiMapID < b.uiMapID
+	end)
+	return all
+end
+local settings = {
+	{ dense = false, respawn = 10, skin = 30 },
+	{ dense = true, respawn = 10, skin = 30 },
+	{ dense = true, respawn = 0, skin = 30 },
+	{ dense = false, respawn = 0, skin = 0 },
+	{ dense = true, respawn = 3, skin = 0 },
+}
+for _, setting in ipairs(settings) do
+	ns.DB.denseLoops, ns.DB.respawnMinutes, ns.DB.skinningSeconds = setting.dense, setting.respawn, setting.skin
+	for _, skip in ipairs({ true, false }) do
+		local all = Unpruned(skip)
+		for _, zone in ipairs(all) do
+			local ceiling = ns.Planner.Ceiling(zone.uiMapID, ranks, skip)
+			assert(
+				ceiling >= zone.planned * (1 - 1e-9),
+				("zone %d: ceiling %s under rate %s"):format(zone.uiMapID, ceiling, zone.planned)
+			)
+		end
+		local best, count = ns.Planner.Best(ranks, skip, 5)
+		assert(count == #all, "every zone that can raise a skill is counted")
+		for i = 1, 5 do
+			assert(
+				best[i].uiMapID == all[i].uiMapID and best[i].rate == all[i].rate,
+				"the same top five as planning every zone"
+			)
+		end
+	end
+end
+
 print(("ranking_cost_spec ok: %.0f MB of %d MB, %d of %d zones solved"):format(garbage, GARBAGE_MB, first, total))

@@ -306,6 +306,32 @@ do
 	observer("arrived", 1, routes[#routes][1])
 	assert(Tour.Progress().visited == 1, "and the loop's arrivals count")
 	Tour.Stop()
+
+	-- Already in the zone, the tour walks its loop at once.
+	before = #routes
+	assert(Tour.Start({ kind = "Mining", uiMapID = 1, name = "Near", order = loop }))
+	assert(#routes == before + 1 and #routes[#routes] == 6 and policies[#routes] == "walking", "no trip in the zone")
+	Tour.Stop()
+
+	-- A tour stopped between reaching the zone and the deferred hand-over sends no loop and counts no visit.
+	local queued = {}
+	ns.Defer = function(fn)
+		queued[#queued + 1] = fn
+	end
+	ns.World.PlayerMap = function()
+		return 1453
+	end
+	assert(Tour.Start({ kind = "Mining", uiMapID = 1, name = "Far", order = loop }))
+	before = #routes
+	observer("arrived", 1, routes[#routes][1])
+	Tour.Stop()
+	for _, fn in ipairs(queued) do
+		fn()
+	end
+	assert(#routes == before and not Tour.Active(), "a stopped tour sends nothing after its trip")
+	ns.Defer = function(fn)
+		fn()
+	end
 	ns.World.PlayerMap = function() end
 	ShortestPathForever.API.NavigateRoute = navigate
 end
