@@ -75,7 +75,6 @@ scenario("skinning ranks bundled spawns and starts a tour", {
 	sim:click(zone)
 	sim:advance(3)
 	assert(G.C_AddOns.IsAddOnLoaded(data), "the first skinning plan loads the spawn data")
-	assert(G.GatheringGuideForever.ReceiveData == nil, "the data receiver exists only while the data loads")
 	assert(route and #route > 1 and route[1].title:find("Level ", 1, true) == 1)
 	local tracker = assert(G.GatheringGuideForeverObjectiveTracker)
 	local function pullLine(frame)

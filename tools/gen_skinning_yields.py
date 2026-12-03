@@ -115,7 +115,7 @@ def render(dump: Path, items: Path, sparse: Path) -> dict[Path, str]:
     ]
     lines = [
         *header,
-        "-- Loaded on demand: GatheringGuideForever's Skinning.Load sets the receiver around LoadAddOn.",
+        "-- Loaded on demand. GatheringGuideForever publishes the receiver; without it there is nothing to feed.",
         "local receive = GatheringGuideForever and GatheringGuideForever.ReceiveData",
         "if not receive then",
         "\treturn",

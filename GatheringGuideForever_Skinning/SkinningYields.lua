@@ -4,7 +4,7 @@
 -- Trade Goods / Leather items and names from wago.tools Forever 1.60.1.71139 Item and ItemSparse.
 -- Only unconditional loot is counted. Multiply mean stack by chance, including the loot group roll.
 
--- Loaded on demand: GatheringGuideForever's Skinning.Load sets the receiver around LoadAddOn.
+-- Loaded on demand. GatheringGuideForever publishes the receiver; without it there is nothing to feed.
 local receive = GatheringGuideForever and GatheringGuideForever.ReceiveData
 if not receive then
 	return

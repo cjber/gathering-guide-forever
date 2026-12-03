@@ -91,7 +91,7 @@
 ---@field Farm fun(items: table<string, integer>): integer|false, string[]|string
 ---@field Rank fun(profession: string, targetSkill: integer): boolean, string?
 
--- The addon's global: the hand-off API, and the receiver Core/Skinning.lua sets while its data addon loads.
+-- The addon's global: the hand-off API, and the receiver the skinning data addon hands its tables to.
 ---@class GGGlobal
 ---@field API GGHandoffAPI
----@field ReceiveData fun(key: string, value: table)?
+---@field ReceiveData fun(key: string, value: table)

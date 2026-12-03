@@ -1,3 +1,4 @@
+-- luacheck: globals GatheringGuideForever
 -- Every character pays for the data files the addon loads at login, whatever it gathers. Keep them small, and keep
 -- the skinning spawns (about 3 MB) in the load-on-demand data addon that only a skinning plan loads.
 local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)[/\\]") or "."
@@ -52,44 +53,69 @@ assert(
 	("login data takes %.0f KB, over the %d KB budget: move it to a load-on-demand addon"):format(used, BUDGET_KB)
 )
 
-local child = H.Read(DATA_ADDON .. "/" .. DATA_ADDON .. ".toc")
+-- The data addon sits in the checkout, and beside the addon in a package.
+local function ReadFile(path)
+	local handle = io.open(path, "rb")
+	if handle then
+		local text = handle:read("*a")
+		handle:close()
+		return text
+	end
+end
+local childDir = H.root .. "/" .. DATA_ADDON
+local child = ReadFile(childDir .. "/" .. DATA_ADDON .. ".toc")
+if not child then
+	childDir = H.root .. "/../" .. DATA_ADDON
+	child = assert(ReadFile(childDir .. "/" .. DATA_ADDON .. ".toc"), "find the skinning data addon")
+end
 assert(child:find("\n## LoadOnDemand: 1\n", 1, true), "the skinning data loads on demand")
 assert(child:find("\n## Dependencies: GatheringGuideForever\n", 1, true), "and only with the addon it feeds")
 
--- The data loads on the first skinning call, once, through a receiver that exists only while it loads.
-local loads = {}
+-- What the client does on LoadAddOn: run the data addon's files once, later calls return true without running them.
+local loads, childRan = {}, false
+local function RunChild()
+	childRan = true
+	for _, file in ipairs(Files(child)) do
+		assert(loadfile(childDir .. "/" .. file))(DATA_ADDON, {})
+	end
+end
 C_AddOns = {
 	LoadAddOn = function(name)
 		loads[#loads + 1] = name
-		for _, file in ipairs(Files(child)) do
-			H.Load({}, DATA_ADDON .. "/" .. file)
+		if not childRan then
+			RunChild()
 		end
 		return true
 	end,
 }
-GatheringGuideForever = {}
 H.Load(ns, "Locales/enUS.lua", "Core/Skills.lua", "Core/Skinning.lua")
+GatheringGuideForever = { ReceiveData = ns.Skinning.Receive }
 assert(#loads == 0 and ns.SkinningSpawns == nil, "loading the addon leaves the skinning data alone")
 local zones = ns.Skinning.Zones()
 assert(#loads == 1 and loads[1] == DATA_ADDON, "the first skinning call loads the data addon")
 assert(#zones > 0 and next(ns.SkinningYields), "the data addon hands over the spawns and yields")
-assert(GatheringGuideForever.ReceiveData == nil, "the receiver goes once the data is in")
 local node = ns.Skinning.Nodes(zones[1])[1]
 assert(next(ns.Skinning.Yields(node)) and #loads == 1, "later calls use the loaded data")
+ns.Skinning.Receive("DB", {})
+assert(ns.DB.skipNoSkillUp, "the receiver takes only the skinning tables")
 
--- A missing or failed data addon leaves skinning with no spawns instead of an error.
+-- Loaded by something else first, the data still arrives, and skinning never asks for it.
+local early = H.Namespace()
+H.Load(early, "Core/Skinning.lua")
+GatheringGuideForever.ReceiveData = early.Skinning.Receive
+loads, childRan = {}, false
+RunChild()
+assert(#early.Skinning.Zones() > 0 and #loads == 0, "data from an earlier load is used")
+
+-- A missing or disabled data addon leaves skinning with no spawns instead of an error, and is tried again.
 local empty = H.Namespace()
-C_AddOns.LoadAddOn = function()
-	return false, "MISSING"
-end
-H.Load(empty, "Core/Skinning.lua")
-assert(#empty.Skinning.Zones() == 0 and #empty.Skinning.Nodes(1429) == 0, "no data, no skinning zones")
 local tries = 0
 C_AddOns.LoadAddOn = function()
 	tries = tries + 1
 	return false, "DISABLED"
 end
-empty.Skinning.Zones()
-assert(tries == 1 and empty.SkinningSpawns == nil, "a failed load is tried again on the next skinning call")
+H.Load(empty, "Core/Skinning.lua")
+assert(#empty.Skinning.Zones() == 0 and #empty.Skinning.Nodes(1429) == 0, "no data, no skinning zones")
+assert(tries == 2 and empty.SkinningSpawns == nil, "a failed load is tried again on the next skinning call")
 
 print(("load_budget_spec ok: login data %.0f KB of %d KB"):format(used, BUDGET_KB))

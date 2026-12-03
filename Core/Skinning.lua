@@ -10,17 +10,22 @@ ns.Skinning = Skinning
 -- The spawns and yields are about 3 MB, so they live in a load-on-demand addon that only a skinning plan loads.
 local DATA_ADDON = "GatheringGuideForever_Skinning"
 
--- Loads the spawn data the first time skinning needs it. The data addon hands its tables to the receiver,
--- which exists only while it loads. While the addon is missing or disabled, skinning has no spawns to plan, and
--- the next call tries again, so enabling it works without a reload.
+-- The data addon's files hand their tables to this receiver, published on the addon's global by Core/API.lua, so
+-- the data arrives whoever loads the addon. It takes only the skinning tables.
+---@param key string
+---@param value table
+function Skinning.Receive(key, value)
+	if key == "SkinningSpawns" or key == "SkinningYields" then
+		ns[key] = value
+	end
+end
+
+-- Loads the spawn data the first time skinning needs it. While the addon is missing or disabled, skinning has no
+-- spawns to plan, and the next call tries again, so enabling it works without a reload.
 ---@return table<number, number[][]>
 local function Load()
 	if not ns.SkinningSpawns then
-		GatheringGuideForever.ReceiveData = function(key, value)
-			ns[key] = value
-		end
 		C_AddOns.LoadAddOn(DATA_ADDON)
-		GatheringGuideForever.ReceiveData = nil
 	end
 	return ns.SkinningSpawns or {}
 end
@@ -59,10 +64,10 @@ end
 ---@return table<string, number>
 function Skinning.Yields(node)
 	local row = Load()[node.uiMapID][node.nodeID]
-	local amounts = {}
+	local amounts, yields = {}, ns.SkinningYields or {}
 	-- After the level range, each creature entry is followed by its expected creatures in the cluster.
 	for i = 6, #row - 1, 2 do
-		for item, perSkin in pairs(ns.SkinningYields[row[i]] or {}) do
+		for item, perSkin in pairs(yields[row[i]] or {}) do
 			amounts[item] = (amounts[item] or 0) + perSkin * row[i + 1]
 		end
 	end

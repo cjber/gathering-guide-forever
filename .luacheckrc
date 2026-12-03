@@ -14,8 +14,6 @@ exclude_files = {
 }
 ignore = { "212/_.*" } -- unused arguments prefixed with _
 globals = {
-	-- Core/API.lua publishes it; Core/Skinning.lua sets its data receiver while the skinning data addon loads.
-	"GatheringGuideForever",
 	"GatheringGuideForeverDB",
 	"GatheringGuideForeverCharDB",
 	"SLASH_GATHERINGGUIDEFOREVER1",
@@ -24,6 +22,8 @@ globals = {
 }
 files["tests/**"] = { globals = { "C_AddOns", "AdventureGuideForever", "LegacyForever", "UnitPosition", "CreateVector2D", "C_Map", "ShortestPathForever", "C_SkillInfo", "C_Item", "GetServerTime", "C_CurrencyInfo", "Auctionator", "debugprofilestop", "GatherMate2", "C_Timer", "ObjectiveTrackerFrame", "ObjectiveTrackerManager", "CreateFrame", "Mixin", "ForeverCore", "InCombatLockdown", "wipe", "WorldMapFrame", "Lerp", "Saturate", "UnitLevel", "C_Texture", "GameTooltip", "OBJECTIVE_DASH_STYLE_HIDE", "OBJECTIVE_DASH_STYLE_HIDE_AND_COLLAPSE", "hooksecurefunc" } }
 read_globals = {
+	-- Core/API.lua publishes it; the skinning data addon hands its tables to its receiver.
+	"GatheringGuideForever",
 	"NORMAL_FONT_COLOR",
 	"ForeverCore",
 	"GatherMate2",

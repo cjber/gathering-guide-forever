@@ -641,7 +641,7 @@
     },
     {
       "source": "Core/Skinning.lua",
-      "sha256": "ccd5b9c75f693c1c89d36c8f8d47a024290d3587e621bba9a842d2560e7d8faa",
+      "sha256": "053d6f26b91ac4eebcae1f7524049c6ea0b3d7067ff2c94192f14e1874194549",
       "review": "Skinning.Nodes supplies the level label to the panel node Name, the overview card Lines, the next-zone place Names and the tracker next-stop objective line. The panel widgets set their font once in Build and tint text in Fill. The tracker uses ObjectiveTrackerLineFont. Tooltip and route labels are outside these bound widgets.",
       "bindings": [
         {
