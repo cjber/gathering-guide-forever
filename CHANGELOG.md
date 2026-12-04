@@ -8,6 +8,19 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.4.0] - 2026-12-04
+
+<!-- discord-image: docs/screenshots/gathering-zone.png -->
+
+### Added
+
+- The zone card shows a progress bar: your skill against the tour's goal, or how much of your farm list you carry.
+
+### For addon authors
+
+- `API.Farm` takes item IDs as well as English item names, so addons on any client language can send items to the
+  farm list. Unknown keys come back as they were passed.
+
 ## [0.3.1] - 2026-12-04
 
 <!-- forever-core-sync -->
