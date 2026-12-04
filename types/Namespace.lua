@@ -91,7 +91,7 @@
 
 ---@class GGHandoffAPI
 ---@field version integer
----@field Farm fun(items: table<string, integer>): integer|false, string[]|string
+---@field Farm fun(items: table<integer|string, integer>): integer|false, (string|integer)[]|string
 ---@field Rank fun(profession: string, targetSkill: integer): boolean, string?
 
 -- The addon's global: the hand-off API, and the receiver the skinning data addon hands its tables to.

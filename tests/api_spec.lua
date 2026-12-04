@@ -94,3 +94,43 @@ ns.Char = nil
 Refused("not-ready", api.Farm, { ["Copper Ore"] = 18 })
 Refused("not-ready", api.Rank, "Mining", 225)
 ns.Char = char
+
+-- Item IDs work as keys, so a caller on any client language can hand items over.
+local copperID, ironID = ns.ItemIDs["Copper Ore"], ns.ItemIDs["Iron Ore"]
+assert(type(copperID) == "number" and type(ironID) == "number")
+added, unknown = api.Farm({ [copperID] = 15 })
+assert(added == 1 and #unknown == 0)
+assert(ns.Planner.Listed("Copper Ore").need == 15)
+added, unknown = api.Farm({ [ironID] = 4 })
+assert(added == 1 and #unknown == 0)
+assert(ns.Planner.Listed("Iron Ore").need == 4)
+
+-- A name and its ID in one call are one item: the larger count, counted once.
+local writes = changes
+added, unknown = api.Farm({ ["Iron Ore"] = 9, [ironID] = 4 })
+assert(added == 1 and #unknown == 0 and changes == writes + 1)
+assert(ns.Planner.Listed("Iron Ore").need == 9)
+local entries = 0
+for _, entry in ipairs(ns.Char.list) do
+	if entry.item == "Iron Ore" then
+		entries = entries + 1
+	end
+end
+assert(entries == 1)
+writes = changes
+added, unknown = api.Farm({ ["Iron Ore"] = 2, [ironID] = 11 })
+assert(added == 1 and #unknown == 0 and changes == writes + 1)
+assert(ns.Planner.Listed("Iron Ore").need == 11)
+
+-- Unknown IDs come back as the integers the caller passed, before unknown names.
+added, unknown = api.Farm({ [999999] = 4, ["Linen Cloth"] = 1, [888888] = 2, ["Aardvark"] = 3 })
+assert(added == 0 and #unknown == 4)
+assert(unknown[1] == 888888 and unknown[2] == 999999)
+assert(unknown[3] == "Aardvark" and unknown[4] == "Linen Cloth")
+
+-- Any other key type, or a non-positive or fractional number key, is bad input.
+for _, key in ipairs({ 0, -copperID, copperID + 0.5, math.huge }) do
+	Refused("items", api.Farm, { [key] = 1 })
+end
+Refused("items", api.Farm, { [true] = 1 })
+Refused("items", api.Farm, { [{}] = 1 })
