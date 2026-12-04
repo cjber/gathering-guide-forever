@@ -129,6 +129,54 @@ scenario("zones, a tour in the tracker and the pages with planned zones", {
 		sim:advance(1)
 	end
 
+	-- A card's bar is shown, lies inside the card, starts below every line the card shows, and covers none of its text.
+	local function assertCardBar(card, name)
+		local bar = card.Bar
+		assert(bar:IsShown(), name .. " has no bar")
+		local left, bottom, width, height = sim:rect(bar)
+		local cardLeft, cardBottom, cardWidth, cardHeight = sim:rect(card)
+		assert(
+			left and width and cardLeft and cardWidth,
+			string.format("%s or its bar is not placed: %s in %s", name, sim.describeRect(bar), sim.describeRect(card))
+		)
+		local top = bottom + height
+		assert(
+			left >= cardLeft
+				and bottom >= cardBottom
+				and left + width <= cardLeft + cardWidth
+				and top <= cardBottom + cardHeight,
+			string.format(
+				"%s's bar runs outside the card: %s in %s",
+				name,
+				sim.describeRect(bar),
+				sim.describeRect(card)
+			)
+		)
+		for i, line in ipairs(card.Lines) do
+			if line:IsShown() then
+				local _, lineBottom = sim:rect(line)
+				assert(
+					lineBottom and top <= lineBottom,
+					string.format(
+						"%s's bar starts above line %d: %s over %s",
+						name,
+						i,
+						sim.describeRect(bar),
+						sim.describeRect(line)
+					)
+				)
+				assert(
+					sim:overlap(bar, line) == 0,
+					string.format("%s's bar overlaps line %d: %s", name, i, line:GetText() or "")
+				)
+			end
+		end
+		for _, note in ipairs(card.Right) do
+			assert(sim:overlap(bar, note) == 0, name .. "'s bar overlaps a right note")
+		end
+		assert(sim:overlap(bar, card.Title) == 0, name .. "'s bar overlaps its title")
+	end
+
 	local function heading()
 		return assert(
 			find(panel, function(frame)
@@ -183,6 +231,10 @@ scenario("zones, a tour in the tracker and the pages with planned zones", {
 	local onward = assert(row("Title", "Hillsbrad Foothills"), "the next zone")
 	assert(onward.Levels:GetText() == "20-30", "with the client's level range")
 
+	-- The zone's own card: its bar takes a strip of its own below the lines.
+	local zoneCard = assert(row("Title", "Arathi Highlands"), "the zone's large card")
+	assertCardBar(zoneCard, "the zone card")
+
 	-- Opening the zone started its tour. Stopping it leaves it stopped until the player starts it again.
 	click(assert(footer("Stop tour"), "opening a zone starts its tour"))
 	sim:advance(3)
@@ -199,6 +251,15 @@ scenario("zones, a tour in the tracker and the pages with planned zones", {
 	click(heading().Back)
 	local card = assert(row("Title", "Arathi Highlands tour"), "the tour to continue")
 	assert(card.Corner:GetText() == "1 of 12", card.Corner:GetText())
+	-- The same pooled row was the zone page's large card a moment ago: a small card's bar is back at its own place.
+	assert(card == zoneCard, "the tour card reuses the zone card's row")
+	assertCardBar(card, "the tour card")
+	local barLeft, barBottom, barWidth = sim:rect(card.Bar)
+	local cardLeft, cardBottom, cardWidth = sim:rect(card)
+	assert(
+		barLeft + barWidth <= cardLeft + cardWidth - 12 and barBottom >= cardBottom + 10,
+		"the tour card's bar still sits at the large card's bottom right"
+	)
 
 	local function pins()
 		local count = 0
@@ -244,7 +305,9 @@ scenario("zones, a tour in the tracker and the pages with planned zones", {
 	assert(drawn(G.UIParent, "Show the Gathering Tour in the objective tracker"), "the settings menu")
 	click(assert(row("Title", "Farm for a list"), "the list's card"))
 	sim:advance(5)
-	assert(row("Title", "Arathi Highlands") or row("Title", "Hillsbrad Foothills"), "a zone for the list")
+	local listCard =
+		assert(row("Title", "Arathi Highlands") or row("Title", "Hillsbrad Foothills"), "a zone for the list")
+	assertCardBar(listCard, "the list's zone card")
 	assert(drawn(panel, "Whole list in about") or drawn(panel, "Short of"), "and what it gives of the list")
 	click(assert(footer("Stop tour"), "the stop button"))
 	assert(not tracker:IsShown() or not drawn(tracker, "node 2 of 12"), "the section goes with the tour")
