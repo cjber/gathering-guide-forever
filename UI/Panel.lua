@@ -224,6 +224,18 @@ local function TourCard(last, refresh)
 	return card
 end
 
+-- How much of a list the player holds: the rows' held counts capped at what each needs, against the total needed.
+---@param listRows {item: string, have: number, need: number}[]
+---@return number have, number need
+local function ListProgress(listRows)
+	local have, need = 0, 0
+	for _, row in ipairs(listRows) do
+		have = have + math.min(row.have, row.need)
+		need = need + row.need
+	end
+	return have, need
+end
+
 -- The shopping list at a glance: its first item, and how much of the whole list the player holds.
 ---@param listRows {item: string, have: number, need: number}[]
 ---@param refresh fun()
@@ -240,11 +252,7 @@ local function ListCard(listRows, refresh)
 	if not first then
 		return card
 	end
-	local have, need = 0, 0
-	for _, row in ipairs(listRows) do
-		have = have + math.min(row.have, row.need)
-		need = need + row.need
-	end
+	local have, need = ListProgress(listRows)
 	card.icon = ns.Planner.Icon(first.item, ns.Planner.Items()[first.item].kind)
 	card.lines = {
 		#listRows == 1 and string.format(L["%s %d of %d"], first.item, first.have, first.need)
@@ -526,20 +534,27 @@ end
 
 -- A zone card's lines on the skills the loop raises: one for each still short of its trained maximum, or a single one
 -- when both are and share that maximum, taking the longer of the two times; then one for each at a trained maximum the
--- player can still train past.
+-- player can still train past. The bar follows the skill the first line describes, or with one line for both, the skill
+-- further behind.
 ---@param zone {order: GGNode[], seconds: number, ranges: table<string, GGRange>}
 ---@param skills GGSkill[]
----@return string[]
+---@return string[], {have: number, need: number}?
 local function GoalLines(zone, skills)
 	local goals, lines = ns.Planner.Goals(zone, skills), {}
 	local first, second = goals[1], goals[2]
+	local bar
 	if #goals == 2 and second and first.skill.max == second.skill.max then
 		local minutes = ns.Planner.Minutes(math.max(first.seconds, second.seconds))
 		lines[1] = string.format(L["Both skills to %d in about %d min"], first.skill.max, minutes)
+		local behind = first.skill.rank <= second.skill.rank and first.skill or second.skill
+		bar = { have = behind.rank, need = behind.max }
 	else
 		for i, goal in ipairs(goals) do
 			local minutes = ns.Planner.Minutes(goal.seconds)
 			lines[i] = string.format(L["%s to %d in about %d min"], goal.skill.label, goal.skill.max, minutes)
+		end
+		if first then
+			bar = { have = first.skill.rank, need = first.skill.max }
 		end
 	end
 	for _, skill in ipairs(skills) do
@@ -547,7 +562,7 @@ local function GoalLines(zone, skills)
 			lines[#lines + 1] = string.format(L["Train %s to raise it past %d"], skill.label, skill.max)
 		end
 	end
-	return lines
+	return lines, bar
 end
 
 -- What the next zones are rated at: one skill, or one per profession when they differ.
@@ -588,7 +603,8 @@ function Panel.ZoneSpecs(refresh)
 	if zone then
 		pickedZone = zone
 		local lines = { string.format(L["%.1f skill-ups per 10 min"], zone.rate) }
-		for _, line in ipairs(GoalLines(zone, ns.Skills.Learned())) do
+		local goalLines, bar = GoalLines(zone, ns.Skills.Learned())
+		for _, line in ipairs(goalLines) do
 			lines[#lines + 1] = line
 		end
 		lines[#lines + 1] = string.format(L["%d nodes · %d min loop"], zone.count, ns.Planner.Minutes(zone.seconds))
@@ -599,6 +615,7 @@ function Panel.ZoneSpecs(refresh)
 			title = zone.name,
 			right = { MinutesText(zone.travel) },
 			lines = lines,
+			bar = bar,
 		}
 	else
 		out[#out + 1] = {
@@ -710,6 +727,7 @@ local function ListZoneCard(zone, listRows)
 	end
 	lines[#lines + 1] = table.concat(found, " · ")
 	lines[#lines + 1] = L["The loop takes only your list's nodes"]
+	local have, need = ListProgress(listRows)
 	return {
 		type = "card",
 		large = true,
@@ -717,6 +735,7 @@ local function ListZoneCard(zone, listRows)
 		title = zone.name,
 		right = { MinutesText(zone.travel) },
 		lines = lines,
+		bar = { have = have, need = need },
 		ends = true,
 	}
 end
@@ -1142,7 +1161,12 @@ RowTypes.card = {
 		end
 		row.Bar:SetShown(spec.bar ~= nil)
 		if spec.bar then
-			row.Bar:SetPoint("TOPLEFT", x, -45)
+			row.Bar:ClearAllPoints()
+			if large then
+				row.Bar:SetPoint("BOTTOMRIGHT", -10, 8)
+			else
+				row.Bar:SetPoint("TOPLEFT", x, -45)
+			end
 			SetBar(row.Bar, spec.bar)
 		end
 	end,
@@ -1352,7 +1376,9 @@ local function Height(spec)
 	if spec.type == "heading" and spec.onBack then
 		return TALL_HEADING
 	elseif spec.large then
-		return TALL_CARD + math.max(#spec.lines - 3, 0) * CARD_LINE
+		-- A bar takes a strip of its own below the last line, so it never sits beside one.
+		local extra = math.max(#spec.lines - 3, 0) + (spec.bar and 1 or 0)
+		return TALL_CARD + extra * CARD_LINE
 	end
 	return HEIGHTS[spec.type]
 end

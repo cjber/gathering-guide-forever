@@ -251,6 +251,7 @@ assert(opened:find("zone:1417:", 1, true), opened)
 local top = Find(page, "card", "Arathi Highlands")
 assert(top.lines[2] == "Mining to 150 in about 20 min", top.lines[2])
 assert(top.lines[3] == "5 nodes · 10 min loop" and top.right[1] == "4 min", top.lines[3])
+assert(top.bar.have == 146 and top.bar.need == 150, "the zone card bars the tour's goal")
 local notes = {}
 for _, spec in ipairs(page) do
 	if spec.type == "node" then
@@ -270,6 +271,7 @@ skills[186] = { 150, 150 }
 top = Find(ns.Panel.ZoneSpecs(Nothing), "card", "Arathi Highlands")
 assert(top.lines[2] == "Train Mining to raise it past 150", top.lines[2])
 assert(top.lines[3] == "5 nodes · 10 min loop" and not top.lines[4], top.lines[3])
+assert(not top.bar, "a skill at its trained maximum has no goal to bar")
 -- At the highest skill there is nothing left to train.
 skills[186] = { 300, 300 }
 top = Find(ns.Panel.ZoneSpecs(Nothing), "card", "Arathi Highlands")
@@ -299,6 +301,7 @@ end
 local both = math.max(Minutes("Mining", 142, 150), Minutes("Herb Gathering", 138, 150))
 assert(top.lines[2] == ("Both skills to 150 in about %d min"):format(both), top.lines[2])
 assert(top.lines[3] == "7 nodes · 10 min loop" and not top.lines[4], top.lines[3])
+assert(top.bar.have == 138 and top.bar.need == 150, "one line for both bars the skill further behind")
 assert(Find(page, "node", "|cffff8040Kingsblood|r").trailing == "125", "herbs share the table, at the herbalism skill")
 assert(Find(page, "header", "Next zones").trailing == "per 10 min at 275 and 225")
 -- Trained maximums that differ are two times, and a skill at its maximum drops out.
@@ -307,6 +310,7 @@ top = Find(ns.Panel.ZoneSpecs(Nothing), "card", "Arathi Highlands")
 assert(top.lines[2] == ("Mining to 150 in about %d min"):format(Minutes("Mining", 142, 150)), top.lines[2])
 assert(top.lines[3] == ("Herbalism to 200 in about %d min"):format(Minutes("Herb Gathering", 138, 200)), top.lines[3])
 assert(top.lines[4] == "7 nodes · 10 min loop", top.lines[4])
+assert(top.bar.have == 142 and top.bar.need == 150, "the bar follows the first line's skill")
 skills[186] = { 150, 150 }
 top = Find(ns.Panel.ZoneSpecs(Nothing), "card", "Arathi Highlands")
 assert(top.lines[2]:find("^Herbalism to 200 ") and top.lines[3] == "Train Mining to raise it past 150", top.lines[2])
@@ -373,15 +377,23 @@ local listed = {
 ns.Planner.Result = function()
 	return listed
 end
+local itemCount = C_Item.GetItemCount
+local carried = { [ns.ItemIDs["Copper Ore"]] = 30, [ns.ItemIDs["Silver Ore"]] = 2 }
+C_Item.GetItemCount = function(id)
+	return carried[id] or 0
+end
 local list = ns.Panel.ListSpecs(Nothing)
 local best = Find(list, "card", "Short")
 assert(best.lines[1] == "Short of Silver Ore here" and best.lines[2] == "Copper Ore 40", best.lines[1])
+assert(best.bar.have == 22 and best.bar.need == 25, "the list's zone card bars all of the list")
 local other = Find(list, "place", "Full")
 assert(other.value == "15 min" and not other.corner, "no trip time is made up")
 other.onClick()
 best = Find(ns.Panel.ListSpecs(Nothing), "card", "Full")
 assert(best.lines[1] == "Whole list in about 15 min", best.lines[1])
 assert(best.lines[2] == "Copper Ore 30 · Silver Ore 6", best.lines[2])
+assert(best.bar.have == 22 and best.bar.need == 25, "the chosen zone carries the same bar")
+C_Item.GetItemCount = itemCount
 
 -- Use the same context-menu callback the cog uses.
 do
