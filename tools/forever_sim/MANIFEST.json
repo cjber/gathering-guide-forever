@@ -3,7 +3,7 @@
   "source": {
     "repository": "https://github.com/cjber/forever-core",
     "path": ".agents/skills/wow-forever-addon/tooling/forever_sim",
-    "revision": "4333f0b1edfbca83463f7c7c4494f1199845a61d"
+    "revision": "8e9969b1cea28a3d0b73142a94c51240ee3f7ff4"
   },
   "files": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
