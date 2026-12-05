@@ -165,13 +165,14 @@ local function Loop(count, d, sliceTick, initial)
 	local function uncross(a)
 		for _, step in ipairs(STEPS) do
 			local b = along(a, step)
+			local edge = d(a, b)
 			for _, c in ipairs(near[a]) do
 				local joined = d(a, c)
-				if joined >= d(a, b) then
+				if joined >= edge then
 					break
 				end
 				local e = along(c, step)
-				if c ~= b and e ~= a and d(a, b) + d(c, e) - joined - d(b, e) > EPSILON then
+				if c ~= b and e ~= a and edge + d(c, e) - joined - d(b, e) > EPSILON then
 					if step == 1 then
 						reverse(b, c)
 					else
