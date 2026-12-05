@@ -8,6 +8,12 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.4.2] - 2026-12-05
+
+### Fixed
+
+- The Best zones and Next zones lists fill several times faster: they plan far fewer loops before showing a zone, so "Planning loops..." clears much sooner.
+
 ## [0.4.1] - 2026-12-04
 
 <!-- forever-core-sync -->
