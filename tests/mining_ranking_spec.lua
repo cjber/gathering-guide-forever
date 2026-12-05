@@ -59,18 +59,53 @@ ns.Order.Begin = function(...)
 	solved = solved + 1
 	return begin(...)
 end
+local slices, nextFrame = 0, nil
+debugprofilestop = function()
+	return os.clock() * 1000
+end
+ns.Defer = function(fn)
+	nextFrame = fn
+end
+ns.core = {
+	SafeCall = function(_, fn, ...)
+		fn(...)
+	end,
+}
+local function Pump(work)
+	local result
+	slices = slices + 1
+	ns.Planner.Async({}, work, function(value)
+		result = value
+	end, function()
+		error("ranking failed")
+	end)
+	while nextFrame do
+		local frame = nextFrame
+		nextFrame = nil
+		slices = slices + 1
+		frame()
+	end
+	return assert(result)
+end
+
 local ranks = { Mining = 39 }
 local started = os.clock()
-local best = ns.Planner.Best(ranks, true, ns.TOP_ZONES)
+local best = Pump(function(yield)
+	return ns.Planner.Best(ranks, true, ns.TOP_ZONES, yield)
+end)
 local bestSolves = solved
 solved = 0
-local later = ns.Planner.Next(best[1], ranks, true)
+local later = Pump(function(yield)
+	return ns.Planner.Next(best[1], ranks, true, yield)
+end)
 local nextSolves = solved
+local seconds = os.clock() - started
+print(("Cold Best and Next: %.2f CPU seconds, %d slices"):format(seconds, slices))
+assert(seconds < 1.8, "the cold rankings finish within the CPU budget")
 assert(
 	bestSolves <= 4 and nextSolves <= 4,
 	("cold rankings solved %d Best and %d Next loops, expected at most 4 each"):format(bestSolves, nextSolves)
 )
-assert(os.clock() - started < 5, "the cold rankings finish within the CPU budget")
 
 for _, dense in ipairs({ false, true }) do
 	ns.DB.denseLoops = dense

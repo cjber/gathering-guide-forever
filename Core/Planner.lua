@@ -863,8 +863,8 @@ function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp, yield)
 			best = math.max(best, seconds > 0 and Planner.Rate(expected, seconds) or math.huge)
 		end
 	end
-	-- Count skinning clusters directly from spawn rows. All stops share one map, so if it cannot be placed,
-	-- the ceiling can still be positive and Plan will return nil.
+	-- All stops share one map, so placement keeps all or none. Counting skinning stops straight from spawn rows
+	-- keeps a valid ceiling: when the map cannot be placed, Plan returns nil.
 	for _, k in ipairs(ns.Kinds) do
 		local rank, source = ranks[k.kind], Source(k)
 		if rank and not k.farmOnly and source.EachStop then
@@ -878,7 +878,7 @@ function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp, yield)
 			local nodes = Planner.Eligible(source.Nodes(uiMapID, k.kind), ranks, skipNoSkillUp)
 			for _, node in ipairs(dense and nodes or Planner.Place(nodes)) do
 				Add(Expected(node, ranks), GatherSeconds(node))
-				if not dense and not node.skins then
+				if not dense then
 					measured[#measured + 1] = node
 				end
 			end
