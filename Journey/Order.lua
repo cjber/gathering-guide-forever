@@ -45,6 +45,7 @@ function Order.Distance(a, b)
 	return math.sqrt(dx * dx + dy * dy)
 end
 local Distance = Order.Distance
+local sqrt = math.sqrt
 
 -- The limit points nearest point a of points 1 to count under distance d, nearest first.
 ---@param count number
@@ -52,26 +53,31 @@ local Distance = Order.Distance
 ---@param limit number
 ---@param d fun(a: number, b: number): number
 ---@param tick fun()?
----@return number[]
+---@return number[] list
+---@return number[] distances
 local function Closest(count, a, limit, d, tick)
-	local list, far = {}, {}
+	local list, far, size = {}, {}, 0
 	for b = 1, count do
 		if b ~= a then
-			local distance, at = d(a, b), #list
+			local distance, at = d(a, b), size
 			if at < limit or distance < far[at] then
 				while at > 0 and far[at] > distance do
 					at = at - 1
 				end
-				table.insert(list, at + 1, b)
-				table.insert(far, at + 1, distance)
-				list[limit + 1], far[limit + 1] = nil, nil
+				if size < limit then
+					size = size + 1
+				end
+				for i = size, at + 2, -1 do
+					list[i], far[i] = list[i - 1], far[i - 1]
+				end
+				list[at + 1], far[at + 1] = b, distance
 			end
 		end
 		if tick then
 			tick()
 		end
 	end
-	return list
+	return list, far
 end
 
 -- The limit nodes nearest nodes[index] in a straight line, nearest first.
@@ -94,18 +100,22 @@ end
 -- initial, or one built by nearest neighbour.
 ---@param count number
 ---@param d fun(a: number, b: number): number
----@param sliceTick fun()
+---@param straight boolean
 ---@param initial number[]?
 ---@return number[]
-local function Loop(count, d, sliceTick, initial)
-	local work = 0
+local function Loop(count, d, straight, initial)
+	local work, nextYield = 0, WORK_PER_STEP
 	local function tick()
 		work = work + 1
-		sliceTick()
+		if work == nextYield then
+			nextYield = nextYield + WORK_PER_STEP
+			coroutine.yield()
+		end
 	end
-	local near = {}
+	-- Keep the distances of the chosen neighbours for the move scans. This uses at most NEIGHBOURS per node.
+	local near, nearDistance = {}, {}
 	for a = 1, count do
-		near[a] = Closest(count, a, NEIGHBOURS, d, tick)
+		near[a], nearDistance[a] = Closest(count, a, NEIGHBOURS, d, tick)
 	end
 
 	local order, pos = initial or { 1 }, {}
@@ -114,9 +124,10 @@ local function Loop(count, d, sliceTick, initial)
 	end
 	for i = #order + 1, count do
 		local pick, best = nil, math.huge
+		local from = order[i - 1]
 		for b = 1, count do
 			if not pos[b] then
-				local distance = d(order[i - 1], b)
+				local distance = d(from, b)
 				if distance < best then
 					pick, best = b, distance
 				end
@@ -163,15 +174,17 @@ local function Loop(count, d, sliceTick, initial)
 	-- 2-opt: swaps the edge on one side of a, and the same side of a neighbour c, for the edge a to c and the one
 	-- between the two points left over.
 	local function uncross(a)
+		local candidates, distances = near[a], nearDistance[a]
 		for _, step in ipairs(STEPS) do
 			local b = along(a, step)
-			for _, c in ipairs(near[a]) do
-				local joined = d(a, c)
-				if joined >= d(a, b) then
+			local edge = d(a, b)
+			for i = 1, #candidates do
+				local c, joined = candidates[i], distances[i]
+				if joined >= edge then
 					break
 				end
-				local e = along(c, step)
-				if c ~= b and e ~= a and d(a, b) + d(c, e) - joined - d(b, e) > EPSILON then
+				local e = order[(pos[c] - 1 + step) % count + 1]
+				if c ~= b and e ~= a and edge + d(c, e) - joined - d(b, e) > EPSILON then
 					if step == 1 then
 						reverse(b, c)
 					else
@@ -217,41 +230,45 @@ local function Loop(count, d, sliceTick, initial)
 		end
 	end
 
-	-- Whether b is in the run of length points starting at a.
-	local function inside(b, a, length)
-		return (pos[b] - pos[a]) % count < length
-	end
-
 	-- Or-opt: carries a short run starting at a to between two other points, either way round.
 	local function carry(a)
+		local start, p = pos[a], along(a, -1)
+		local firstEdge = d(p, a)
 		for length = 1, math.min(SEGMENT, count - 3) do
 			local last = along(a, length - 1)
-			local p, q = along(a, -1), along(last, 1)
-			local saved = d(p, a) + d(last, q) - d(p, q)
+			local q = along(last, 1)
+			local saved = firstEdge + d(last, q) - d(p, q)
 			for turn = 1, 2 do
 				local x, y = a, last
 				if turn == 2 then
 					x, y = last, a
 				end
-				for _, c in ipairs(near[x]) do
-					if d(x, c) >= saved then
+				local candidates, distances = near[x], nearDistance[x]
+				for i = 1, #candidates do
+					local joined = distances[i]
+					if joined >= saved then
 						break
 					end
-					for _, step in ipairs(STEPS) do
-						local e = along(c, step)
-						if
-							not inside(c, a, length)
-							and not inside(e, a, length)
-							and saved - (d(c, x) + d(y, e) - d(c, e)) > EPSILON
-						then
-							-- The run goes after u, whose neighbour there takes its far end.
-							local u, head = c, x
-							if step == -1 then
-								u, head = e, y
+					local c = candidates[i]
+					local at = pos[c]
+					if (at - start) % count >= length then
+						-- Straight distances are symmetric. Custom costs may differ in the reverse direction.
+						local incoming = straight and joined or d(c, x)
+						for _, step in ipairs(STEPS) do
+							local e = order[(at - 1 + step) % count + 1]
+							if
+								(pos[e] - start) % count >= length
+								and saved - (incoming + d(y, e) - d(c, e)) > EPSILON
+							then
+								-- The run goes after u, whose neighbour there takes its far end.
+								local u, head = c, x
+								if step == -1 then
+									u, head = e, y
+								end
+								move(a, length, u, head)
+								wake(p, q, a, last, c, e)
+								return true
 							end
-							move(a, length, u, head)
-							wake(p, q, a, last, c, e)
-							return true
 						end
 					end
 					tick()
@@ -292,10 +309,12 @@ local function Loop(count, d, sliceTick, initial)
 
 	local function length()
 		local yards = 0
-		for i, a in ipairs(order) do
-			yards = yards + d(a, order[i % count + 1])
+		for i = 1, count - 1 do
+			yards = yards + d(order[i], order[i + 1])
 			tick()
 		end
+		yards = yards + d(order[count], order[1])
+		tick()
 		return yards
 	end
 
@@ -369,16 +388,7 @@ end
 ---@param warm boolean?
 ---@return table job {status, order, yards, Step}
 function Order.Begin(nodes, distance, warm)
-	distance = distance or Distance
 	local job = { status = "working", order = {}, yards = 0 }
-	local work = 0
-	local function tick()
-		work = work + 1
-		if work == WORK_PER_STEP then
-			work = 0
-			coroutine.yield()
-		end
-	end
 	local co = coroutine.create(function()
 		-- Points are numbered by identity, so the loop does not depend on the order the nodes came in.
 		local sorted = {}
@@ -399,9 +409,22 @@ function Order.Begin(nodes, distance, warm)
 					initial[i] = at[node]
 				end
 			end
-			local order = Loop(#sorted, function(a, b)
-				return distance(sorted[a], sorted[b])
-			end, tick, initial)
+			local cost
+			if distance then
+				cost = function(a, b)
+					return distance(sorted[a], sorted[b])
+				end
+			else
+				local x, y = {}, {}
+				for i, node in ipairs(sorted) do
+					x[i], y[i] = node.wx, node.wy
+				end
+				cost = function(a, b)
+					local dx, dy = x[a] - x[b], y[a] - y[b]
+					return sqrt(dx * dx + dy * dy)
+				end
+			end
+			local order = Loop(#sorted, cost, not distance, initial)
 			for i, a in ipairs(order) do
 				result[i] = sorted[a]
 			end

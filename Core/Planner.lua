@@ -802,23 +802,69 @@ function Planner.Zone(uiMapID, ranks, skipNoSkillUp, yield)
 	return zone and Planner.Reach(zone)
 end
 
--- The highest rate Planner.Plan can give a zone, found without solving its loop: the rate with no walking at all. A
--- dense loop can be any run of the loop, so its ceiling is the better of the zone's best node by gain per second of
--- gathering and all its nodes inside one respawn time. Zero when no node can raise a skill.
+-- Prim's algorithm on straight-line distances. Cutting a closed loop gives a spanning tree, and skipping
+-- unmeasured stops by taking straight shortcuts cannot make the loop longer.
+---@param nodes GGNode[]
+---@param yield fun()?
+---@return number
+local function TreeYards(nodes, yield)
+	local yards, nearest = 0, {}
+	for i = 1, #nodes do
+		nearest[i] = math.huge
+	end
+	local current = 1
+	for _ = 2, #nodes do
+		local x, y = nodes[current].wx, nodes[current].wy
+		---@cast x -?
+		---@cast y -?
+		nearest[current] = nil
+		local nextNode, shortest = current, math.huge
+		for i = 1, #nodes do
+			local best = nearest[i]
+			if best then
+				local wx, wy = nodes[i].wx, nodes[i].wy
+				---@cast wx -?
+				---@cast wy -?
+				local dx, dy = x - wx, y - wy
+				local squared = dx * dx + dy * dy
+				if squared < best then
+					best = squared
+					nearest[i] = best
+				end
+				if best < shortest then
+					nextNode, shortest = i, best
+				end
+			end
+		end
+		yards = yards + math.sqrt(shortest)
+		current = nextNode
+		if yield then
+			yield()
+		end
+	end
+	return yards
+end
+
+-- Bound the rate before travel without solving the loop. A full loop must cover its placed mining and herb nodes.
+-- A dense loop can be any run. Its rate is bounded both by the best stop's gathering rate and by the total
+-- gain per respawn.
 ---@param uiMapID number
 ---@param ranks table<string, number>
 ---@param skipNoSkillUp boolean
+---@param yield fun()?
 ---@return number
-function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
+function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp, yield)
 	local gain, gathering, best = 0, 0, 0
+	local measured = {}
+	local dense = ns.DB.denseLoops
 	local function Add(expected, seconds)
 		gain, gathering = gain + expected, gathering + seconds
-		if expected > 0 then
+		if dense and expected > 0 then
 			best = math.max(best, seconds > 0 and Planner.Rate(expected, seconds) or math.huge)
 		end
 	end
-	-- Every node of a zone lies on its one map, so placing them keeps all or none: the ceiling skips the placing, and a
-	-- source that can list its stops without building nodes does so, since every zone's ceiling is taken at once.
+	-- All stops share one map, so placement keeps all or none. Counting skinning stops straight from spawn rows
+	-- keeps a valid ceiling: when the map cannot be placed, Plan returns nil.
 	for _, k in ipairs(ns.Kinds) do
 		local rank, source = ranks[k.kind], Source(k)
 		if rank and not k.farmOnly and source.EachStop then
@@ -829,19 +875,23 @@ function Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
 				end
 			end)
 		elseif rank and not k.farmOnly then
-			for _, node in ipairs(Planner.Eligible(source.Nodes(uiMapID, k.kind), ranks, skipNoSkillUp)) do
+			local nodes = Planner.Eligible(source.Nodes(uiMapID, k.kind), ranks, skipNoSkillUp)
+			for _, node in ipairs(dense and nodes or Planner.Place(nodes)) do
 				Add(Expected(node, ranks), GatherSeconds(node))
+				if not dense then
+					measured[#measured + 1] = node
+				end
 			end
 		end
 	end
 	if gain == 0 then
 		return 0
 	end
-	local floor = ns.DB.respawnMinutes * 60
-	if ns.DB.denseLoops then
-		return math.max(best, floor > 0 and Planner.Rate(gain, floor) or math.huge)
+	if dense then
+		local floor = ns.DB.respawnMinutes * 60
+		return math.min(best, floor > 0 and Planner.Rate(gain, floor) or math.huge)
 	end
-	local seconds = math.max(gathering, floor)
+	local seconds = LapSeconds(TreeYards(measured, yield), gathering, ns.DB.respawnMinutes)
 	return seconds > 0 and Planner.Rate(gain, seconds) or math.huge
 end
 
@@ -868,7 +918,7 @@ end
 function Planner.Best(ranks, skipNoSkillUp, limit, yield)
 	local candidates = {}
 	for _, uiMapID in ipairs(Planner.Zones(ranks)) do
-		local ceiling = Planner.Ceiling(uiMapID, ranks, skipNoSkillUp)
+		local ceiling = Planner.Ceiling(uiMapID, ranks, skipNoSkillUp, yield)
 		if ceiling > 0 then
 			candidates[#candidates + 1] = { uiMapID = uiMapID, rate = ceiling }
 		end
