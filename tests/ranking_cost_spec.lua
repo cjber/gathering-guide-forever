@@ -159,15 +159,16 @@ for _, setting in ipairs(settings) do
 	for _, skip in ipairs({ true, false }) do
 		local all = Unpruned(skip)
 		for _, zone in ipairs(all) do
+			-- The skinning ceiling reads spawn rows directly, without building or placing node tables.
+			local nodes, point = ns.Skinning.Nodes, ns.World.Point
+			ns.Skinning.Nodes = function()
+				error("building skinning nodes for a ceiling")
+			end
+			ns.World.Point = function()
+				error("placing skinning nodes for a ceiling")
+			end
 			local ceiling = ns.Planner.Ceiling(zone.uiMapID, ranks, skip)
-			-- Listing the spawns gives the ceiling the zone's built nodes give.
-			local eachStop = ns.Skinning.EachStop
-			ns.Skinning.EachStop = nil
-			assert(
-				ns.Planner.Ceiling(zone.uiMapID, ranks, skip) == ceiling,
-				"the listed spawns give the nodes' ceiling"
-			)
-			ns.Skinning.EachStop = eachStop
+			ns.Skinning.Nodes, ns.World.Point = nodes, point
 			assert(
 				ceiling >= zone.planned * (1 - 1e-9),
 				("zone %d: ceiling %s under rate %s"):format(zone.uiMapID, ceiling, zone.planned)
