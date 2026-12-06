@@ -49,6 +49,19 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
   requirements every WoW: Forever addon meets: UI look, assets, README and store page, CI and release)
 - `repo-standards`: the RS-* requirements every cjber and agent-labs-dev repo meets; its `audit.py` checks this repo.
 
+## Core flows
+
+The flows players rely on, each walked by a scenario that must stay green (WFA-41). A change to
+how one behaves ships as a CurseForge beta first.
+
+- Open the Gathering page and see the best zones for your skills, with the rest a click away: `tests/sim/gathering_tour_scenario.lua`
+- Search zones by name and open one to see its nodes and next zones: `tests/sim/gathering_tour_scenario.lua`
+- Pick a zone and its tour starts, with the next node, your place in the loop and your skills in the tracker: `tests/sim/tour_reload_scenario.lua`
+- A reload keeps a running tour on its node, and Stop tour ends it and clears the tracker: `tests/sim/tour_reload_scenario.lua`
+- Farm for a list of herbs, ores, leather and fish and get the best zone for it: `tests/sim/farm_list_scenario.lua`
+- Rank Skinning zones and walk a skinning tour with its pull instruction: `tests/sim/skinning_scenario.lua`
+- See fishable zones when no pool is recorded: `tests/sim/fishing_scenario.lua`
+
 ## Waivers
 
 - WFA-28: Fishing area levels and pool loot come from CMaNGOS classic-db, joined to Forever client tables and
