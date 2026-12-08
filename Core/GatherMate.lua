@@ -5,9 +5,9 @@ if ns.broken then
 end
 
 -- Reads the player's GatherMate2 database. Its nodes are never written; the one setting touched is the profile's
--- world map switch, while the Only show Gathering pins on the map setting is on (HideWorldMap), and the player's value
--- is put back after it. SetIcons swaps GatherMate2's herb and ore pictures for the chosen icon style's, in memory only,
--- and makes those minimap pins see-through.
+-- world map switch, while Core/MapFocus.lua clears the world map (HideWorldMap), and the player's value is put back
+-- afterwards. SetIcons swaps GatherMate2's herb and ore pictures for the chosen icon style's, in memory only, and makes
+-- those minimap pins see-through.
 -- GatherMate2 is by Kagaro, Xinhuan, Nevcairiel and Ammo (GPL-2.0-or-later; see THIRD_PARTY.md).
 local GM = {}
 ns.GatherMate = GM

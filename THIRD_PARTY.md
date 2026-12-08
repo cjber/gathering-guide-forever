@@ -45,3 +45,4 @@ The map pins in `media/Nodes/`, one per herb and ore and one for each smaller st
 
 | Who | What | Notes |
 |---|---|---|
+| .enel | Keep GatherMate2 world map pins outside tours | Discord, #130 |

@@ -10,7 +10,7 @@ end
 -- visited node is not drawn: only the pins that matter stay on the map. Hovering a pin names its nodes and, on a tour,
 -- where the first of each comes in the loop.
 -- The way between them is Shortest Path Forever's own journey line. GatherMate2's own world map pins are switched off
--- by the Only show Gathering pins on the map setting (Core/GatherMate.lua).
+-- while the map is focused (Core/MapFocus.lua, Core/GatherMate.lua).
 -- The frames are ForeverCore's private map canvas pins, never a Blizzard data provider.
 local Loop = {}
 ns.Loop = Loop

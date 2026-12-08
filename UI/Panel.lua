@@ -14,10 +14,11 @@ local Panel = {}
 ns.Panel = Panel
 
 local PAD = 12
-local HIDE_TIP = "Shows only this addon's pins on the world map. It hides GatherMate2's world map icons, and during a "
-	.. "tour Shortest Path Forever's numbered stop markers and Adventure Guide Forever's map pins (these two need "
-	.. "their newer versions). The tour's markers come back when it stops. GatherMate2's pins come back when you turn "
-	.. "this off, log out or disable the addon."
+local HIDE_TIP = "Shows only this addon's pins on the world map while the Gathering page is open or a tour is "
+	.. "running. It hides GatherMate2's world map icons, the game's quest pins, and Shortest Path Forever's, "
+	.. "Adventure Guide Forever's and Legacy Forever's map pins (these three need their newer versions), and leaves "
+	.. "numbered stop markers off the tour's route. Everything comes back when you leave the page and no tour is "
+	.. "running, or when you turn this off."
 local ICONS_TIP = "The herb and ore pictures on this addon's map pins and on GatherMate2's, on the minimap and the "
 	.. "world map. With Gathering or the game item icons, GatherMate2's minimap pins are see-through and close nodes "
 	.. "keep its hollow ring, so the game's tracking dot shows under them."

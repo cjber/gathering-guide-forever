@@ -3,6 +3,8 @@
 local _, ns = ...
 
 ns.Credits = {
-	players = {},
+	players = {
+		{ name = ".enel", what = "Keep GatherMate2 world map pins outside tours" },
+	},
 	inspired = {},
 }

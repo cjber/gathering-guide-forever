@@ -5,9 +5,9 @@ if ns.broken then
 end
 
 -- Clears other markers off the world map while the Gathering page is up or a tour runs, under the Only show Gathering
--- pins on the map setting: the suite addons' pins are set aside through their APIs (Core/MapHold.lua) and the game's
--- own quest pins are hidden, and all come back afterwards. GatherMate2's icons follow the setting alone
--- (Core/GatherMate.lua), and a tour's route is sent without numbered stop markers (Journey/Tour.lua).
+-- pins on the map setting: the suite addons' pins are set aside through their APIs (Core/MapHold.lua), GatherMate2's
+-- world map icons are hidden (Core/GatherMate.lua) and the game's own quest pins are hidden, and all come back
+-- afterwards. A tour's route is sent without numbered stop markers (Journey/Tour.lua).
 local Focus = {}
 ns.MapFocus = Focus
 
@@ -28,6 +28,7 @@ local EVENTS = {
 ---@type table<Frame, true>
 local hidden = setmetatable({}, { __mode = "k" })
 local panelShown = false
+local loggingOut = false
 -- Frames left to run a pass on. Two, because Adventure Guide Forever shows the quest pins it had hidden on the frame
 -- after it is set aside, which can fall after the first pass.
 local passes = 0
@@ -35,7 +36,7 @@ local driver = CreateFrame("Frame")
 driver:Hide()
 
 local function Active()
-	if not ns.DB or not ns.DB.onlyGatheringPins then
+	if loggingOut or not ns.DB or not ns.DB.onlyGatheringPins then
 		return false
 	end
 	return panelShown or (ns.Tour ~= nil and ns.Tour.Active())
@@ -93,6 +94,13 @@ function Focus.Sync()
 	end
 	ns.SetGuidePinsHidden(active)
 	ns.Navigation.SetPinsHidden(active)
+	if ns.GatherMate then
+		if active then
+			ns.GatherMate.HideWorldMap()
+		else
+			ns.GatherMate.RestoreWorldMap()
+		end
+	end
 	Queue()
 end
 
@@ -105,6 +113,18 @@ end
 for _, event in ipairs(EVENTS) do
 	ns.On(event, Queue)
 end
+-- Tour.lua's PLAYER_LOGOUT calls Focus.Sync after Settings.lua restores GatherMate2: once logout starts, focus stays
+-- inactive so an open Gathering page cannot re-hide GatherMate2 before SavedVariables flush.
+ns.On("PLAYER_LOGIN", function()
+	loggingOut = false
+end)
+ns.On("PLAYER_LOGOUT", function()
+	loggingOut = true
+	panelShown = false
+	if ns.GatherMate then
+		ns.GatherMate.RestoreWorldMap()
+	end
+end)
 
 local watching = false
 local function Watch()
