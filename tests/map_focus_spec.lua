@@ -144,4 +144,39 @@ touring = true
 Focus.SetPanelShown(true)
 Frames()
 assert(pins[2].shown and not guideHidden and not journeyHidden, "the setting off leaves the map alone")
+
+-- GatherMate2 world map hiding follows MapFocus's active state, not onlyGatheringPins alone.
+local gmHidden, gmHides, gmRestores = false, 0, 0
+ns.GatherMate = {
+	HideWorldMap = function()
+		gmHidden = true
+		gmHides = gmHides + 1
+	end,
+	RestoreWorldMap = function()
+		gmHidden = false
+		gmRestores = gmRestores + 1
+	end,
+}
+touring = false
+Focus.SetPanelShown(false)
+ns.DB.onlyGatheringPins = true
+gmHides, gmRestores = 0, 0
+Focus.Sync()
+assert(not gmHidden and gmHides == 0 and gmRestores == 1, "inactive sync does not hide GatherMate2")
+Focus.SetPanelShown(true)
+assert(gmHidden and gmHides == 1, "opening the Gathering page hides GatherMate2")
+Focus.SetPanelShown(false)
+assert(not gmHidden and gmRestores == 2, "closing it restores GatherMate2")
+touring = true
+Focus.Sync()
+assert(gmHidden and gmHides == 2, "an active tour hides GatherMate2")
+ns.DB.onlyGatheringPins = false
+Focus.Sync()
+assert(not gmHidden and gmRestores == 3, "turning the setting off restores GatherMate2")
+ns.DB.onlyGatheringPins = true
+Focus.Sync()
+assert(gmHidden and gmHides == 3, "turning it back on while touring hides GatherMate2")
+touring = false
+Focus.Sync()
+assert(not gmHidden and gmRestores == 4, "stopping the tour restores GatherMate2")
 print("map_focus_spec ok")

@@ -5,9 +5,9 @@ if ns.broken then
 end
 
 -- Clears other markers off the world map while the Gathering page is up or a tour runs, under the Only show Gathering
--- pins on the map setting: the suite addons' pins are set aside through their APIs (Core/MapHold.lua) and the game's
--- own quest pins are hidden, and all come back afterwards. GatherMate2's icons follow the setting alone
--- (Core/GatherMate.lua), and a tour's route is sent without numbered stop markers (Journey/Tour.lua).
+-- pins on the map setting: the suite addons' pins are set aside through their APIs (Core/MapHold.lua), GatherMate2's
+-- world map icons are hidden (Core/GatherMate.lua) and the game's own quest pins are hidden, and all come back
+-- afterwards. A tour's route is sent without numbered stop markers (Journey/Tour.lua).
 local Focus = {}
 ns.MapFocus = Focus
 
@@ -93,6 +93,13 @@ function Focus.Sync()
 	end
 	ns.SetGuidePinsHidden(active)
 	ns.Navigation.SetPinsHidden(active)
+	if ns.GatherMate then
+		if active then
+			ns.GatherMate.HideWorldMap()
+		else
+			ns.GatherMate.RestoreWorldMap()
+		end
+	end
 	Queue()
 end
 

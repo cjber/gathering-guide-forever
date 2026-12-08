@@ -46,14 +46,13 @@ function Settings.ImportFromSPF()
 	return true
 end
 
--- GatherMate2's icons and its world map switch follow their settings.
+-- GatherMate2's icons follow the icon style, and its world map switch follows MapFocus (which also restores a switch
+-- left behind by a crash when the map is not focused).
 function Settings.SyncGatherMate()
-	if ns.DB.onlyGatheringPins then
-		ns.GatherMate.HideWorldMap()
-	else
-		ns.GatherMate.RestoreWorldMap()
-	end
 	ns.GatherMate.SetIcons(ns.DB.iconStyle)
+	if ns.MapFocus then
+		ns.MapFocus.Sync()
+	end
 end
 
 ---@param style GGIconStyle
@@ -67,8 +66,7 @@ end
 ---@param value boolean
 function Settings.Set(key, value)
 	ns.DB[key] = value and true or false
-	if key == "onlyGatheringPins" then
-		Settings.SyncGatherMate()
+	if key == "onlyGatheringPins" and ns.MapFocus then
 		ns.MapFocus.Sync()
 	end
 	if ns.Tour then
@@ -79,7 +77,7 @@ end
 ns.OnLoaded(function()
 	Settings.ImportFromSPF()
 end)
--- GatherMate2 sets its profile up before PLAYER_LOGIN. Its switch is put back at logout, so a disabled addon leaves
--- it as the player had it; a crash leaves the saved original for the next restore.
+-- GatherMate2 sets its profile up before PLAYER_LOGIN. Its switch is put back at logout, so logging out while focused
+-- or disabling the addon leaves it as the player had it; a crash leaves the saved original for the next login.
 ns.On("PLAYER_LOGIN", Settings.SyncGatherMate)
 ns.On("PLAYER_LOGOUT", ns.GatherMate.RestoreWorldMap)

@@ -3,15 +3,46 @@ local H = dofile(here .. "/harness.lua")
 local ns = H.Namespace()
 local events = {}
 ns.On = function(event, fn)
-	events[event] = fn
+	events[event] = events[event] or {}
+	events[event][#events[event] + 1] = fn
+end
+local function Fire(event, ...)
+	for _, fn in ipairs(events[event] or {}) do
+		fn(...)
+	end
 end
 ns.OnLoaded = function() end
-H.Load(ns, "Locales/enUS.lua", "Core/GatherMate.lua", "Core/Settings.lua")
-ns.DB = { onlyGatheringPins = true }
-ns.Tour = nil
-ns.MapFocus = {
-	Sync = function() end,
+ns.core = {
+	SafeCall = function(_, fn, ...)
+		fn(...)
+	end,
 }
+ns.SetGuidePinsHidden = function() end
+ns.Navigation = { SetPinsHidden = function() end }
+local touring = false
+ns.Tour = {
+	Active = function()
+		return touring
+	end,
+	OnSettingChanged = function() end,
+}
+CreateFrame = function()
+	return {
+		Hide = function() end,
+		Show = function() end,
+		SetScript = function() end,
+	}
+end
+InCombatLockdown = function()
+	return false
+end
+wipe = function(t)
+	for key in pairs(t) do
+		t[key] = nil
+	end
+end
+H.Load(ns, "Locales/enUS.lua", "Core/GatherMate.lua", "Core/Settings.lua", "Core/MapFocus.lua")
+ns.DB = { onlyGatheringPins = true }
 
 -- GatherMate2's profile switches: the world map and the minimap each have their own.
 local refreshes, profileName = 0, "Default"
@@ -29,58 +60,103 @@ GatherMate2 = {
 		refreshes = refreshes + 1
 	end,
 }
-local Settings = ns.SettingsModule
+local Settings, Focus = ns.SettingsModule, ns.MapFocus
 
-Settings.SyncGatherMate()
+-- Regression (#130): logging in with onlyGatheringPins on, panel closed and no active tour keeps GatherMate2's
+-- world map nodes visible.
+Fire("PLAYER_LOGIN")
+assert(
+	profile.showWorldMap == true and refreshes == 0 and ns.DB.gm2WorldMap == nil,
+	"login without the Gathering page or a tour leaves GatherMate2's world map icons alone"
+)
+assert(profile.showMinimap == true, "the minimap keeps the player's setting")
+
+-- Opening the Gathering page hides GatherMate2's world map icons; closing it restores them.
+Focus.SetPanelShown(true)
 assert(
 	profile.showWorldMap == false and refreshes == 1,
-	"the world map icons are hidden through GatherMate2's own switch"
+	"opening the Gathering page hides GatherMate2's world map icons"
 )
 assert(profile.showMinimap == true, "the minimap keeps the player's setting")
 assert(ns.DB.gm2WorldMap.Default == true, "the player's value is saved first")
 
-Settings.SyncGatherMate()
+Focus.Sync()
 assert(
 	refreshes == 1 and ns.DB.gm2WorldMap.Default == true,
 	"hiding twice neither refreshes again nor saves the hidden value"
 )
 
-Settings.Set("onlyGatheringPins", false)
+Focus.SetPanelShown(false)
 assert(
 	profile.showWorldMap == true and ns.DB.gm2WorldMap == nil and refreshes == 2,
-	"turning it off restores the icons"
+	"closing the Gathering page restores GatherMate2's world map icons"
 )
 
--- Logout puts the player's value back whatever the setting says; the next login hides again.
+-- Starting and stopping a tour hides and restores them, and closing the page during a tour keeps them hidden until
+-- the tour stops.
+touring = true
+Focus.Sync()
+assert(profile.showWorldMap == false and refreshes == 3, "starting a tour hides GatherMate2's world map icons")
+Focus.SetPanelShown(true)
+Focus.SetPanelShown(false)
+assert(profile.showWorldMap == false, "closing the page while a tour runs keeps them hidden")
+touring = false
+Focus.Sync()
+assert(
+	profile.showWorldMap == true and ns.DB.gm2WorldMap == nil and refreshes == 4,
+	"stopping the tour restores GatherMate2's world map icons"
+)
+
+-- Toggling the setting while active restores and hides immediately; turning it on while inactive leaves them visible.
+Focus.SetPanelShown(true)
+assert(profile.showWorldMap == false)
+Settings.Set("onlyGatheringPins", false)
+assert(
+	profile.showWorldMap == true and ns.DB.gm2WorldMap == nil,
+	"turning the setting off while active restores the icons"
+)
 Settings.Set("onlyGatheringPins", true)
-events.PLAYER_LOGOUT()
-assert(profile.showWorldMap == true, "logout restores the value")
-events.PLAYER_LOGIN()
-assert(profile.showWorldMap == false, "login hides it again")
+assert(profile.showWorldMap == false, "turning it back on while active hides them again")
+Focus.SetPanelShown(false)
+Settings.Set("onlyGatheringPins", false)
+Settings.Set("onlyGatheringPins", true)
+assert(profile.showWorldMap == true and ns.DB.gm2WorldMap == nil, "turning it on while inactive leaves them visible")
+
+-- Logout restores the player's value even if the panel is open or a tour is running; the next login keeps it visible.
+Focus.SetPanelShown(true)
+assert(profile.showWorldMap == false)
+Fire("PLAYER_LOGOUT")
+assert(profile.showWorldMap == true and ns.DB.gm2WorldMap == nil, "logout restores the value")
+Focus.SetPanelShown(false)
+Fire("PLAYER_LOGIN")
+assert(profile.showWorldMap == true, "login after logout leaves the icons visible when inactive")
 
 -- A crash: the switch was left off and the saved original survives in our SavedVariables.
 profile.showWorldMap = false
 ns.DB.gm2WorldMap = { Default = true }
-Settings.Set("onlyGatheringPins", false)
-assert(profile.showWorldMap == true and ns.DB.gm2WorldMap == nil, "the saved original is put back after a crash")
+Fire("PLAYER_LOGIN")
+assert(
+	profile.showWorldMap == true and ns.DB.gm2WorldMap == nil,
+	"login restores the saved original left behind by a crash"
+)
 
 -- A player who keeps the icons off themselves stays off.
 profile.showWorldMap = false
 ns.DB.gm2WorldMap = nil
-Settings.Set("onlyGatheringPins", true)
-Settings.Set("onlyGatheringPins", false)
+Focus.SetPanelShown(true)
+Focus.SetPanelShown(false)
 assert(profile.showWorldMap == false, "a value the player chose is the value restored")
 
 -- Switching profiles while hidden: each profile gets its own original back, and an untouched one is left alone.
 local other = { showWorldMap = true, show = {} }
 GatherMate2.db.profiles = { Default = profile, Other = other }
 profile.showWorldMap = true
-Settings.Set("onlyGatheringPins", true)
+Focus.SetPanelShown(true)
 profileName = "Other"
 GatherMate2.db.profile = other
-Settings.SyncGatherMate()
+Focus.Sync()
 assert(profile.showWorldMap == false and other.showWorldMap == false, "both profiles were hidden")
-Settings.Set("onlyGatheringPins", false)
+Focus.SetPanelShown(false)
 assert(profile.showWorldMap == true and other.showWorldMap == true, "each profile gets its own value back")
 assert(ns.DB.gm2WorldMap == nil, "nothing left saved")
 profileName = "Default"
@@ -89,7 +165,8 @@ GatherMate2.db.profile = profile
 -- Without GatherMate2 nothing happens.
 GatherMate2 = nil
 ns.DB.gm2WorldMap = nil
-Settings.Set("onlyGatheringPins", true)
+Focus.SetPanelShown(true)
+Focus.SetPanelShown(false)
 assert(ns.DB.gm2WorldMap == nil, "no GatherMate2, nothing saved")
 
 -- Shaped like GatherMate2's Display: its profile upvalue is nil until OnEnable, a redraw before that raises inside
@@ -118,12 +195,12 @@ do
 	}
 	GatherMate2 = gm
 	ns.DB = { onlyGatheringPins = true }
-	Settings.SyncGatherMate()
+	Focus.SetPanelShown(true)
 	assert(real.showWorldMap == false and errors == 0, "a hide before Display is enabled only writes the switch")
 	listener = true -- Display:OnEnable
 	db = real
 	assert(db.showWorldMap == false, "Display reads the hidden switch when it enables")
-	Settings.Set("onlyGatheringPins", false)
+	Focus.SetPanelShown(false)
 	assert(real.showWorldMap == true and errors == 0, "a restore after enable redraws through the message")
 end
 
@@ -143,13 +220,14 @@ do
 		end,
 	}
 	ns.DB = { onlyGatheringPins = true }
-	Settings.SyncGatherMate()
+	Focus.SetPanelShown(true)
 	assert(old.showWorldMap == false and sent == 0, "a profile without show is hidden without a redraw")
-	Settings.Set("onlyGatheringPins", false)
+	Focus.SetPanelShown(false)
 	assert(old.showWorldMap == true and sent == 0, "and restored without one")
 	old.show = {}
-	Settings.Set("onlyGatheringPins", true)
+	Focus.SetPanelShown(true)
 	assert(sent == 1, "a complete profile is redrawn")
+	Focus.SetPanelShown(false)
 end
 
 -- GatherMate2 draws its pins from nodeTextures, which its Display holds on to, so the table is changed in place: each
