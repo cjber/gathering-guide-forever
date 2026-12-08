@@ -28,6 +28,7 @@ local EVENTS = {
 ---@type table<Frame, true>
 local hidden = setmetatable({}, { __mode = "k" })
 local panelShown = false
+local loggingOut = false
 -- Frames left to run a pass on. Two, because Adventure Guide Forever shows the quest pins it had hidden on the frame
 -- after it is set aside, which can fall after the first pass.
 local passes = 0
@@ -35,7 +36,7 @@ local driver = CreateFrame("Frame")
 driver:Hide()
 
 local function Active()
-	if not ns.DB or not ns.DB.onlyGatheringPins then
+	if loggingOut or not ns.DB or not ns.DB.onlyGatheringPins then
 		return false
 	end
 	return panelShown or (ns.Tour ~= nil and ns.Tour.Active())
@@ -112,6 +113,18 @@ end
 for _, event in ipairs(EVENTS) do
 	ns.On(event, Queue)
 end
+-- Tour.lua's PLAYER_LOGOUT calls Focus.Sync after Settings.lua restores GatherMate2: once logout starts, focus stays
+-- inactive so an open Gathering page cannot re-hide GatherMate2 before SavedVariables flush.
+ns.On("PLAYER_LOGIN", function()
+	loggingOut = false
+end)
+ns.On("PLAYER_LOGOUT", function()
+	loggingOut = true
+	panelShown = false
+	if ns.GatherMate then
+		ns.GatherMate.RestoreWorldMap()
+	end
+end)
 
 local watching = false
 local function Watch()

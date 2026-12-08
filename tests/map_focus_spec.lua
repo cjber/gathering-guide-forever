@@ -179,4 +179,16 @@ assert(gmHidden and gmHides == 3, "turning it back on while touring hides Gather
 touring = false
 Focus.Sync()
 assert(not gmHidden and gmRestores == 4, "stopping the tour restores GatherMate2")
+
+-- Logging out with the Gathering page open restores GatherMate2 and keeps later logout Focus.Sync calls (such as
+-- Journey/Tour.lua stopping on PLAYER_LOGOUT) from re-hiding it before SavedVariables flush.
+Focus.SetPanelShown(true)
+assert(gmHidden and gmHides == 4, "opening the Gathering page hides GatherMate2 again")
+events.PLAYER_LOGOUT()
+assert(not gmHidden and gmRestores == 5, "PLAYER_LOGOUT restores GatherMate2 while the page is open")
+Focus.Sync()
+assert(
+	not gmHidden and gmHides == 4 and gmRestores == 6,
+	"a later Focus.Sync during PLAYER_LOGOUT cannot re-hide GatherMate2"
+)
 print("map_focus_spec ok")
