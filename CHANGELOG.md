@@ -8,6 +8,12 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.4.3] - 2026-12-08
+
+### Changed
+
+- Gathering Guide Forever is on CurseForge now, so its updates arrive the same way as your other Forever addons.
+
 ## [0.4.2] - 2026-12-05
 
 ### Fixed
