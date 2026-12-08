@@ -8,6 +8,7 @@
 ## X-Forever-Icon: Interface\Icons\INV_Misc_Herb_07
 ## X-License: GPL-3.0-or-later
 ## X-Website: https://github.com/cjber/gathering-guide-forever
+## X-Curse-Project-ID: 1861408
 ## X-Donate: https://github.com/sponsors/cjber
 ## OptionalDeps: GatherMate2, AdventureGuideForever, LegacyForever, ShortestPathForever, ForeverCore
 ## X-Forever-Core: v1.18.4
