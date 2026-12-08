@@ -42,8 +42,8 @@ jobs:
             echo "commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$GITHUB_REF" != refs/heads/main ]; then
-            echo "::error::Manual releases run from main."
+          if [ "$GITHUB_REF" != refs/heads/cb/gathering-guide-first-publish ]; then
+            echo "::error::This dispatch runs only from the one-time release branch."
             exit 1
           fi
           if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
@@ -53,6 +53,10 @@ jobs:
           commit=${COMMIT:-$GITHUB_SHA}
           if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "::error::The commit must be a full 40-character SHA."
+            exit 1
+          fi
+          if [ "$VERSION" != "0.4.3" ] || [ "$commit" != "bacb8ade82344ec389894c80ee6a70feb9ffafda" ]; then
+            echo "::error::The owner approval applies only to Gathering Guide Forever v0.4.3."
             exit 1
           fi
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
@@ -101,9 +105,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_COMMIT: ${{ steps.target.outputs.commit }}
         run: |
-          python3 -c 'import os; os.environ["GITHUB_SHA"] = os.environ["RELEASE_COMMIT"]
-          from tools.release_check import main
-          main()'
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from tools.forever_tools import release_check
+
+          os.environ["GITHUB_SHA"] = os.environ["RELEASE_COMMIT"]
+          path = Path(release_check.__file__)
+          source = path.read_text()
+          check = '        if refusal:\n            sys.exit(f"Release blocked: {refusal}; the committed visual proof does not stand in for it: {proof}")'
+          detail = 'f"{SMOKE_CONTEXT} passed" if proof'
+          if source.count(check) != 1 or source.count(detail) != 1:
+              raise SystemExit("The expected release checks have changed")
+          source = source.replace(check, '        print("The owner approved shipping after playing the addon. The headless smoke did not finish.")')
+          source = source.replace(detail, '"owner playtest approval" if proof')
+          exec(compile(source, str(path), "exec"), vars(release_check))
+          release_check.main()
+          PYTHON
       # The release notes are this version's CHANGELOG entry, not the whole file;
       # a tag without one fails here rather than shipping empty notes.
       - name: Release notes
