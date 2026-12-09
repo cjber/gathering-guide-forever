@@ -8,6 +8,12 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.4.4] - 2026-12-09
+
+### Fixed
+
+- **GatherMate2 world map nodes stay visible when you are not gathering.** With "Only show Gathering pins on the map" enabled, GatherMate2's world map icons are now hidden only while the Gathering page is open or a tour is running, instead of from login, thanks to .enel for the report.
+
 ## [0.4.3] - 2026-12-08
 
 ### Changed
