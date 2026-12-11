@@ -8,6 +8,12 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.4.9] - 2026-12-11
+
+### Changed
+
+- **A new icon pairs the pickaxe with a leaf.** The addon list, the store page and the Gathering pages show a gold pickaxe with a leaf beside it, so the icon speaks for both mining and herbs.
+
 ## [0.4.8] - 2026-12-11
 
 <!-- forever-core-sync -->
