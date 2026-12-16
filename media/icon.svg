@@ -20,19 +20,44 @@
       <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c8f08a"/>
+      <stop offset="0.5" stop-color="#6fbf3a"/>
+      <stop offset="1" stop-color="#2f7a1e"/>
+    </linearGradient>
+    <!-- One herb sprig, drawn upright: a stem and three leaves. -->
+    <g id="sprig-shape">
+      <path d="M128 222 C126 180 128 130 128 92" fill="none" stroke-width="14" stroke-linecap="round"/>
+      <path d="M128 40 C108 58 106 86 128 104 C150 86 148 58 128 40 Z"/>
+      <path d="M126 150 C104 152 82 138 74 114 C100 110 120 124 126 150 Z"/>
+      <path d="M130 136 C152 138 174 124 182 100 C156 96 136 110 130 136 Z"/>
+    </g>
+    <!-- One pickaxe, drawn upright: a curved two-pointed head on a straight haft. -->
+    <g id="pick-shape">
+      <rect x="117" y="70" width="22" height="156" rx="6"/>
+      <path d="M34 108 Q128 14 222 108 Q128 70 34 108 Z"/>
+      <rect x="112" y="52" width="32" height="36" rx="5"/>
+    </g>
   </defs>
 
   <!-- Frame and background: identical in every addon. -->
   <rect x="6" y="6" width="244" height="244" rx="28" fill="url(#gold)"/>
   <rect x="16" y="16" width="224" height="224" rx="20" fill="url(#bg)"/>
 
-  <!-- Emblem: a pickaxe and a leaf, for mining and herbs. -->
-  <path d="M112 222 C112 172 140 140 196 130 C200 182 168 220 112 222 Z" fill="#000" opacity="0.45" transform="translate(4 5)"/>
-  <path d="M112 222 C112 172 140 140 196 130 C200 182 168 220 112 222 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M122 214 C132 184 152 160 184 144" fill="none" stroke="#5a360c" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
-  <g transform="translate(124 120) rotate(40) scale(0.86) translate(-128 -128)">
-  <path d="M128 36 C84 36 48 60 34 108 C56 90 90 82 114 82 L114 214 L142 214 L142 82 C166 82 200 90 222 108 C208 60 172 36 128 36 Z" fill="#000" opacity="0.45" transform="translate(4 5)"/>
-  <path d="M128 36 C84 36 48 60 34 108 C56 90 90 82 114 82 L114 214 L142 214 L142 82 C166 82 200 90 222 108 C208 60 172 36 128 36 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M128 50 C90 50 64 68 52 90 C80 78 104 74 128 74 C152 74 176 78 204 90 C192 68 166 50 128 50 Z" fill="url(#shine)"/>
+  <!-- Emblem: a pickaxe crossed by a herb sprig, for Herbalism and Mining. -->
+  <g transform="rotate(40 128 128) translate(0 6)">
+    <use href="#pick-shape" fill="#000" opacity="0.45" transform="translate(4 5)"/>
+    <use href="#pick-shape" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M52 98 Q128 34 204 98 Q128 56 52 98 Z" fill="url(#shine)"/>
+  </g>
+  <g transform="rotate(-40 128 128) translate(0 -4)">
+    <use href="#sprig-shape" fill="#000" stroke="#000" opacity="0.45" transform="translate(4 5)"/>
+    <use href="#sprig-shape" fill="url(#leaf)" stroke="#2a4a10" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M128 222 C126 180 128 130 128 92" fill="none" stroke="#6fbf3a" stroke-width="5" stroke-linecap="round"/>
+    <g fill="none" stroke="#1f4a12" stroke-width="3" stroke-linecap="round" opacity="0.7">
+      <path d="M128 52 C126 70 126 84 128 98"/>
+      <path d="M120 144 C106 140 94 130 86 118"/>
+      <path d="M136 130 C150 126 162 116 170 104"/>
+    </g>
   </g>
 </svg>
