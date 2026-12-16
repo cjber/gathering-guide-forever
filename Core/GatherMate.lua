@@ -243,7 +243,7 @@ local function Fade(_, pin)
 			-- The swap above is per node ID: a smaller node's picture goes on its own pins.
 			local variant = GM.Variant(pin.zone, pin.nodeID, pin.coords, pin.x, pin.y)
 			if variant then
-				pin.texture:SetTexture(ns.NodeArt[variant])
+				pin.texture:SetTexture(ns.NodeArt[variant]) -- art-ok: the addon's own square map-pin art, drawn at the pin size
 			end
 		end
 	end

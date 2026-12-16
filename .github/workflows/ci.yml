@@ -66,6 +66,8 @@ jobs:
       - run: python3 tools/forever_sim/sync.py check
       - run: python3 tools/forever_sim/fetch.py
       - run: luajit tools/forever_sim/run.lua
+      # Every function Core/API.lua publishes is named in docs/api.md.
+      - run: python3 tools/check_api_docs.py
       - run: stylua --check .
 
   python:

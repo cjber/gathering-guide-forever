@@ -52,7 +52,7 @@ function NodePin:OnAcquired(node, state, steps, total)
 	if not texture then
 		texture, inset = ns.NodeArt[first.name], 0
 	end
-	self.Texture:SetTexture(texture)
+	self.Texture:SetTexture(texture) -- art-ok: the addon's own square pin art, sized square by the loop marker
 	self.Texture:SetTexCoord(inset, 1 - inset, inset, 1 - inset)
 	self:SetPosition(node.x, node.y)
 end

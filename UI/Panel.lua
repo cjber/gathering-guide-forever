@@ -971,7 +971,7 @@ end
 local function NewRing(row)
 	local ring = { Icon = row:CreateTexture(nil, "ARTWORK"), Border = row:CreateTexture(nil, "OVERLAY") }
 	ring.Mask = row:CreateMaskTexture()
-	ring.Mask:SetAtlas("CircleMaskScalable")
+	ring.Mask:SetAtlas("CircleMaskScalable") -- art-ok: a circular mask for a square icon, not drawn art
 	ring.Mask:SetPoint("CENTER", ring.Icon)
 	ring.Icon:AddMaskTexture(ring.Mask)
 	return ring
