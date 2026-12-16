@@ -21,7 +21,7 @@ python3 tools/forever_tools/credits.py --check
 python3 tools/check_family.py && python3 tools/check_store_page.py && python3 tools/check_copy.py docs/curseforge.md README.md
 ```
 
-CI jobs: `deadcode`, `check`, `python`, `typecheck`, `project-rules`, `workflows`, `secrets`, `package`; each is a
+CI jobs: `deadcode`, `check`, `python`, `typecheck`, `generated`, `project-rules`, `workflows`, `secrets`, `package`; each is a
 required check. `headless-smoke` is a commit status posted from the in-game agent, not a CI job. A release is a signed
 `vX.Y.Z` tag after `python3 tools/changelog.py release X.Y.Z`; `release.yml` packages for GitHub and CurseForge.
 

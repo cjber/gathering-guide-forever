@@ -109,6 +109,24 @@ jobs:
           persist-credentials: false
       - run: bash tools/typecheck.sh
 
+  # Regenerates the committed data from the pinned sources (tools/gen_inputs.py) twice and requires the committed bytes.
+  generated:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/.cache
+          key: regeneration-${{ runner.os }}-${{ hashFiles('tools/gen_*.py') }}
+          restore-keys: regeneration-${{ runner.os }}-
+      - run: python3 tools/check_generated.py
+      # Data/Credits.lua and the README and store thanks blocks are generated from THIRD_PARTY.md (WFA-31).
+      - run: python3 tools/forever_tools/credits.py --check
+
   # The repository's own rules, on every push and pull request.
   project-rules:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
