@@ -21,7 +21,7 @@ from forever_sim.fetch import BUILD, db2
 from gen_node_yields import CLASSIC_DB, FIELD, ROOT, SQL_ROW
 
 # The dump gen_node_yields.py and Data/NodeSkills.lua name, cached by the SkillUp Forever checkout beside this repo.
-DUMP = Path.home() / "drive/proj/wow/skillup-forever/tools/.cache" / f"classicdb-{CLASSIC_DB[:7]}.sql.gz"
+DUMP = Path.home() / "drive/mods/wow/skillup-forever/tools/.cache" / f"classicdb-{CLASSIC_DB[:7]}.sql.gz"
 CACHE = ROOT / "tools/.cache/forever_sim"
 OUTPUT = ROOT / "GatheringGuideForever_Skinning/SkinningSpawns.lua"
 # Map 0 is Eastern Kingdoms and 1 is Kalimdor; every other map is an instance or a battleground.
