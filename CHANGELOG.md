@@ -8,6 +8,18 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [0.5.0] - 2026-12-17
+
+<!-- discord-image: docs/screenshots/gathering-overview.png -->
+
+### Added
+
+- The addon is translated into German, French, Spanish, Brazilian Portuguese, Russian, Korean and Chinese. The translations are machine made, and corrections are welcome through the translation form.
+
+### Changed
+
+- A new icon: a pickaxe crossed by a herb sprig.
+
 ## [0.4.12] - 2026-12-16
 
 <!-- forever-core-sync -->
