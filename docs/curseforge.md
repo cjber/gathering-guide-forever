@@ -2,6 +2,10 @@ Gathering Guide Forever adds a Gathering page to the world map's quest log in Wo
 
 Herb and ore tours need [GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) for node locations, and starting any tour needs [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever). Skinning has its own creature locations. GatherMate2 starts empty: to fill it at once, install [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data), type `/gathermate`, open Import, tick Herbalism and Mining and click Import GatherMate2Data.
 
+![A Mining tour of Dun Morogh on the world map, with the route Shortest Path Forever draws and the Gathering page beside it](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-lead.png)
+
+Generated preview: a Mining tour of Dun Morogh, the route Shortest Path Forever draws through every vein, and the pace on the Gathering page.
+
 ![The Gathering page beside the world map, listing the best zones for your skills](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-overview.png)
 
 Continue picks up a tour or farm list you left. Under it, each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
@@ -22,7 +26,7 @@ Each row shows how many you carry against how many you need, and the page names 
 
 With Skinning learned, the best zones rank creature groups by skill-ups per ten minutes, with the skill range of their creatures on each card.
 
-These images are captures from the game client.
+The first image is a generated preview of the Gathering Guide UI. The others are captures from the game client.
 
 ## Features
 
