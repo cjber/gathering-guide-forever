@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Gathering Guide Forever
-## Notes: Find zones for Mining, Herbalism, Skinning and Fishing, and farm a list with tours guided by Shortest Path Forever.
+## Notes: Ranks the best zones for Mining, Herbalism, Skinning and Fishing, and guides tours of Mining, Herbalism and Skinning nodes with Shortest Path Forever.
 ## Author: cjber
 ## Version: @project-version@
 ## Category: Professions

@@ -1,6 +1,6 @@
-Gathering Guide Forever adds a Gathering page to the world map's quest log in WoW: Forever. It ranks the zones that raise your Mining, Herbalism, Skinning and Fishing fastest, then walks you round a loop of their nodes. With Mining and Herbalism both learned, one loop takes in veins and herbs together.
+Gathering Guide Forever adds a Gathering page to the world map's quest log in WoW: Forever. It ranks the zones that raise your Mining, Herbalism and Skinning fastest, then walks you round a loop of their nodes. Fishing zones are listed separately, with no tour. With Mining and Herbalism both learned, one loop takes in veins and herbs together.
 
-[GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) supplies the herb, ore and pool locations, and [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) walks the tours. Skinning has its own creature locations. GatherMate2 starts empty: to fill it at once, install [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data), type `/gathermate`, open Import, tick Herbalism and Mining and click Import GatherMate2Data.
+Herb and ore tours need [GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) for node locations, and starting any tour needs [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever). Skinning has its own creature locations. GatherMate2 starts empty: to fill it at once, install [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data), type `/gathermate`, open Import, tick Herbalism and Mining and click Import GatherMate2Data.
 
 ![The Gathering page beside the world map, listing the best zones for your skills](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-overview.png)
 
@@ -32,13 +32,13 @@ These images are captures from the game client.
 - **Map pins and tracker.** Pins for the nodes still to visit, and a tracker section with the next node, your place in the loop, skill-ups, your haul and gold per hour.
 - **Farm for a list.** Herbs, ores, leather, hides and fish with how many you need, and the zone that gets you the rest soonest.
 - **Skinning.** Zones ranked by your Skinning skill, and tours through groups of skinnable creatures with where to pull.
-- **Fishing.** Fishable zones by how close their level is to your skill, with catch odds and travel time.
+- **Fishing.** Fishable zones by how close their level is to your skill, with catch odds and travel time. Fishing has no tour.
 
-Skinning and Fishing use Classic creature locations, loot and catch odds, which Forever may change. No source gives node respawn times on Forever, so a lap is never counted as shorter than 10 minutes, a time you can change in the settings.
+Skinning and Fishing use Classic creature locations, loot and catch odds, which Forever may change. No source gives node respawn times on Forever, so a lap is never counted as shorter than the respawn time you pick in the settings: 5, 10, 15, 20 or 30 minutes, 10 by default.
 
 ## Usage
 
-Open the world map and pick the Gathering tab, or type `/gathering` or `/ggf`. The menu at the top of the page holds the settings.
+Open the world map and pick the Gathering Guide tab, or type `/gathering` or `/ggf`. The menu at the top of the page holds the settings.
 
 For a bug report, paste `/ggf report`.
 
