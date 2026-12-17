@@ -72,7 +72,7 @@ FOOTER = 40
 
 def load_wowmock():
     sys.path.insert(0, str(FOREVER_CORE / "tools" / "wowmock"))
-    import wowmock
+    import wowmock  # ty: ignore[import-not-found]  # found through FOREVER_CORE at run time
 
     for name, font in {
         "GameFontNormalMed3": wowmock.Font(wowmock.FRIZQT, 14, wowmock.NORMAL, (1, -1)),
