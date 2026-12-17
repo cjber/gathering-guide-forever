@@ -8,23 +8,23 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 
 ![The Gathering page beside the world map, listing the best zones for your skills](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-overview.png)
 
-Each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
+Continue picks up a tour or farm list you left. Under it, each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
 
-![A zone page with its nodes, their skill-up chances and the next zones](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-zone.png)
+![A zone page with its ore nodes on the map, the loop length and the next zones](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-zone.png)
 
-Each node's colour is its chance to raise your skill, and the next zones sit underneath.
+The card gives the time to your next skill cap and the loop's length. Each node type on the loop shows the skill at which it turns green, and the next zones sit underneath.
 
 ![A tour running, with its route and node pins on the world map](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-tour.png)
 
-The route line runs through the stops still to visit, and the tracker follows along.
-
-![The Gathering Tour section of the objective tracker](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-tracker.png)
-
-The next stop is at the top, with the loop count and the haul from this tour under it.
+The route line leads to the next node, and the Gathering Tour section in the tracker follows along.
 
 ![A farm list with how many of each item you carry and need](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-list.png)
 
-Each row shows how many you carry against how many you need, and the page names the best zone for the rest.
+Each row shows how many you carry against how many you need, and the page names the best zone for the rest. Items above your skill turn red with the skill they need.
+
+![The Gathering page for a Skinning character, listing the best zones for skinning](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-skinning.png)
+
+With Skinning learned, the best zones rank creature groups by skill-ups per ten minutes, with the skill range of their creatures on each card.
 
 These images are captures from the game client.
 

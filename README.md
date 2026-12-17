@@ -14,16 +14,16 @@ Gathering Guide Forever adds a Gathering page to the world map's quest log. It r
 
 <p align="center"><img src="docs/screenshots/gathering-overview.png" width="960" alt="The Gathering page beside the world map, listing the best zones for your skills"></p>
 
-Each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
+Continue picks up a tour or farm list you left. Under it, each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
 
 ## Features
 
 - **Best zones for you.** One ranking across Mining, Herbalism and Skinning, by skill-ups per ten minutes at your skill. The top two show; a click brings up the rest. Search zones finds one by name.
 - **Zone page.** Picking a zone turns the map to it. The page shows the time to your trained maximum, each node coloured by its chance to raise your skill, and the next zones for when you outgrow this one. "Skip nodes with no skill-up" leaves out nodes that can no longer help.
 
-<p align="center"><img src="docs/screenshots/gathering-zone.png" width="960" alt="A zone page with its nodes, their skill-up chances and the next zones"></p>
+<p align="center"><img src="docs/screenshots/gathering-zone.png" width="960" alt="A zone page with its ore nodes on the map, the loop length and the next zones"></p>
 
-Each node's colour is its chance to raise your skill, and the next zones sit underneath.
+The card gives the time to your next skill cap and the loop's length. Each node type on the loop shows the skill at which it turns green, and the next zones sit underneath.
 
 - **Gathering tours.** Picking a zone starts its tour when nothing else is guiding you. From another zone, Shortest Path Forever takes you there first, ships and flights included. The loop starts at the node nearest you, and a reload keeps it running.
 - **Map pins.** Only the nodes still to visit get a pin, each herb and ore with its own picture, and the next one stands out. Hover a pin to see its name and place in the loop. Nearby nodes share a pin until you zoom in.
@@ -31,21 +31,25 @@ Each node's colour is its chance to raise your skill, and the next zones sit und
 
 <p align="center"><img src="docs/screenshots/gathering-tour.png" width="960" alt="A tour running, with its route and node pins on the world map and the tracker on the right"></p>
 
-The route line runs through the stops still to visit, and the tracker follows along.
+The route line leads to the next node, and the Gathering Tour section in the tracker follows along.
 
 - **Tracker.** A Gathering Tour section above your quests shows the next node and its distance, your place in the loop, each skill against the next colour change, skill-ups so far, what you have gathered and your gold per hour.
 
 <p align="center"><img src="docs/screenshots/gathering-tracker.png" width="300" alt="The Gathering Tour section of the objective tracker"></p>
 
-The next stop is at the top, with the loop count and the haul from this tour under it.
+The tracker names the zone, your place in the loop and the next node to gather.
 
 - **Farm for a list.** Add herbs, ores, leather, hides and fish with how many you need. The page finds the zone that gets you what is still missing soonest, the trip there included. Items above your skill show the skill they need.
 
 <p align="center"><img src="docs/screenshots/gathering-list.png" width="960" alt="A farm list with how many of each item you carry and need, and the best zone for it"></p>
 
-Each row shows how many you carry against how many you need.
+Each row shows how many you carry against how many you need. Items above your skill turn red with the skill they need.
 
 - **Skinning.** Zones ranked by your Skinning skill, and a tour through groups of skinnable creatures. The tracker says where to pull and the creature levels.
+
+<p align="center"><img src="docs/screenshots/gathering-skinning.png" width="960" alt="The Gathering page for a Skinning character, listing the best zones for skinning"></p>
+
+With Skinning learned, the best zones rank creature groups by skill-ups per ten minutes, with the skill range of their creatures on each card.
 - **Fishing.** Fishable zones ordered by how close their level is to your skill, with catch odds and travel time. Add fish to the farm list to tour the pools you have recorded.
 - **A clear map.** While the Gathering page is up or a tour runs, other map markers are hidden so the route and pins stand out. Turn off "Only show Gathering pins on the map" to keep them.
 
