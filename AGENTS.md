@@ -17,6 +17,7 @@ uv run --project tools --frozen --group dev ruff check tools && uv run --project
 python3 tools/deadcode.py --check
 python3 tools/repo_rules.py            # spf-through-adapter: only Core/Navigation.lua names Shortest Path Forever
 python3 tools/changelog.py --check
+python3 tools/draw_icon.py            # redraws media/icon.svg; then run the pack's render_icon.py for the PNG and TGA
 python3 tools/forever_tools/credits.py --check
 python3 tools/check_family.py && python3 tools/check_store_page.py && python3 tools/check_copy.py docs/curseforge.md README.md
 ```
