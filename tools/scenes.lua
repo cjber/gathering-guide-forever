@@ -54,7 +54,7 @@ assert(loadfile(data))()
 local mine = GatherMateData2MineDB
 GatherMate2 = {
 	gmdbs = { Mining = { __gm2_base_storage = mine } },
-	GetNodesForZone = function(_, zone, kind)
+	GetNodesForZone = function(_, zone)
 		return next, mine[zone] or {}, nil
 	end,
 	DecodeLoc = function(_, coord)
