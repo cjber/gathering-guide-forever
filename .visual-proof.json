@@ -1,45 +1,23 @@
 {
-  "input_digest": "6d8b8dca222287db9993726cba9c87a174352941b3c3083f644085efa3ccdf2b",
-  "runtime_sha256": "6d8b8dca222287db9993726cba9c87a174352941b3c3083f644085efa3ccdf2b",
-  "candidate": "96bf80d21bb46f688c626cbe3d9e88de252e8853fec753ce9d2da219a7ffe11b",
+  "input_digest": "aa63c2adc61c6acc1e0c711746a1d19c993b306acb52b181ffef259337284dab",
+  "runtime_sha256": "aa63c2adc61c6acc1e0c711746a1d19c993b306acb52b181ffef259337284dab",
+  "candidate": "c116d94d1037f0874b886331be50ba3e9acb0355140c6bfbed5db618681646c3",
   "client_build": "1.60.1.71427 (Interface 16001)",
   "tested_artifact": "release-package",
-  "source_commit": "6e915ea24af057491192a4e27b510586efe4352e",
+  "source_commit": "b1548f40eae5c7ec4b7b302463f10b45cfaa42a4",
   "flows": [
     {
-      "name": "overview",
+      "name": "addon-list",
       "steps": [
-        "/ggf"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "rank",
-      "steps": [
-        "sha256:4cf0c8b6a284742a8162c331f76383b05c4e2f73b10c0cf0870af4736db96f6a gg-rank.lua"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "farm-list",
-      "steps": [
-        "sha256:3966603e1083264ee0dce33863dfa5d8da0905769913aa4444151d5cd613a783 gg-farm.lua"
+        "sha256:ef21e1033d1c85baa0e9a2484cdcbab7b7896bff97c3b65e6ca61a77fb858526 notes-gathering-guide-forever.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/e8ebe97dcca52a23888f5a615ded2a72/raw/a7bbb5d9fa6aebb25ffa80913a4c60b5af929b57/1-overview.png",
-      "sha256": "e649b96068b70069741b8d9451c186433a1ced482154546166da1b9c71adbb86"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/e8ebe97dcca52a23888f5a615ded2a72/raw/a7bbb5d9fa6aebb25ffa80913a4c60b5af929b57/2-rank.png",
-      "sha256": "ee2382e4768e37564880f925001409a90ba62383b92486da70acc9525f40fa45"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/e8ebe97dcca52a23888f5a615ded2a72/raw/a7bbb5d9fa6aebb25ffa80913a4c60b5af929b57/3-farm-list.png",
-      "sha256": "17a22c4b714ea62b67847128baf8f6b4fae5bdd32de082abea07a118de16292c"
+      "url": "https://gist.githubusercontent.com/cjber/8e467a49f36aea72bed3738e9caf9b10/raw/fed561c4683b40ff54e9bfce5db3ff15a0e32ac1/1-addon-list.png",
+      "sha256": "d9ddb85b31530b757588f973ce6d4be1b14b09e10f00e8ddedb6cabda28b20bc"
     }
   ]
 }
