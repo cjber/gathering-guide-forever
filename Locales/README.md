@@ -7,7 +7,7 @@ It ships in every language the WoW: Forever client has besides English: deDE, es
 zhCN and zhTW. Those files are machine translated, using the game's own words for professions, nodes, zones and the
 rest, and say so on their first line.
 
-To correct a line, change the text on the right in `<locale>.lua` and remove its `-- mt` if it has one. Keep the `%d`
+To correct a line, change the text on the right in `<locale>.lua`. Keep the `%d`
 and `%s` bits; `%2$s` style numbering works if your word order needs it. Then open a pull request, or paste the lines
 into the [translation form](https://github.com/cjber/gathering-guide-forever/issues/new?template=translation.yml) and
 I'll add them.
