@@ -8,6 +8,7 @@ node database when installed. Shortest Path Forever is the only addon this one a
 ## Commands
 
 ```sh
+python3 tools/doctor.py             # first on a new machine: every tool pin, with a fix for each problem
 stylua --check .
 luacheck .
 FOREVER_CORE=../forever-core python3 -m tools.forever_tools.specs   # every tests/*_spec.lua in parallel
@@ -20,7 +21,7 @@ python3 tools/forever_tools/credits.py --check
 python3 tools/check_family.py && python3 tools/check_store_page.py && python3 tools/check_copy.py docs/curseforge.md README.md
 ```
 
-CI jobs: `deadcode`, `check`, `python`, `typecheck`, `project-rules`, `workflows`, `secrets`, `package`; each is a
+CI jobs: `deadcode`, `check`, `python`, `typecheck`, `generated`, `project-rules`, `workflows`, `secrets`, `package`; each is a
 required check. `headless-smoke` is a commit status posted from the in-game agent, not a CI job. A release is a signed
 `vX.Y.Z` tag after `python3 tools/changelog.py release X.Y.Z`; `release.yml` packages for GitHub and CurseForge.
 
@@ -36,6 +37,9 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
   its saved farming options once, read-only. `tools/repo_rules.py` enforces this.
 - Node skill requirements are `Data/NodeSkills.lua`, copied from SkillUp Forever's data; GatherMate2 does not hold
   them. A node new in WoW: Forever takes its row from a source named in that file and `THIRD_PARTY.md`.
+- Never stretch art: draw at native aspect through `ns.Fit` (`Core/Core.lua`); `tools/lint_art.py` refuses a raw art
+  setter elsewhere unless its line says `-- art-ok: reason` (WFA-27). A scalar `select(...)` in last position is
+  parenthesized or carries `-- multi-value: reason`.
 - Atlases from the client only, native aspect (`ns.Fit`), except the map pins, which are the addon's own art
   (`media/Nodes/`, `tools/export_nodes.py`). No minimap button, no chat messages. Vendored
   `tools/forever_tools` and `tools/forever_sim` refresh with

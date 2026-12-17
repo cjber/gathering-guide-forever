@@ -102,7 +102,11 @@ local function Rank(profession, targetSkill)
 	return true
 end
 
----@type GGHandoffAPI
-local API = { version = 1, Farm = Farm, Rank = Rank }
+local API = { version = 1 }
+API.Farm = Farm
+API.Rank = Rank
 ---@type GGGlobal
-_G.GatheringGuideForever = { API = API, ReceiveData = ns.Skinning.Receive }
+_G.GatheringGuideForever = {
+	API = API --[[@as GGHandoffAPI]],
+	ReceiveData = ns.Skinning.Receive,
+}

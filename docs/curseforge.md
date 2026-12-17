@@ -1,68 +1,52 @@
-Gathering Guide Forever finds zones for Mining, Herbalism, Skinning and Fishing in WoW: Forever. It reads the nodes in your GatherMate2 database, finds the zones that raise your skill fastest, and has Shortest Path Forever walk you through a loop of them. With Mining and Herbalism, one loop takes in veins and herbs together.
+Gathering Guide Forever adds a Gathering page to the world map's quest log in WoW: Forever. It ranks the zones that raise your Mining, Herbalism, Skinning and Fishing fastest, then walks you round a loop of their nodes. With Mining and Herbalism both learned, one loop takes in veins and herbs together.
 
-[GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) supplies herbs, ore and pool locations. Skinning has its own creature locations. [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) guides the walking tours.
-
-GatherMate2 starts with no node locations and records each node you gather. To fill it at once, install [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data), type `/gathermate`, open Import, tick Herbalism and Mining and click Import GatherMate2Data.
+[GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) supplies the herb, ore and pool locations, and [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever) walks the tours. Skinning has its own creature locations. GatherMate2 starts empty: to fill it at once, install [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data), type `/gathermate`, open Import, tick Herbalism and Mining and click Import GatherMate2Data.
 
 Free, with nothing locked behind it. If it saves you time, you can [sponsor me on GitHub](https://github.com/sponsors/cjber), which takes no fees, or [buy me a coffee on Ko-fi](https://ko-fi.com/cjber). For help and each day's release notes, [join me on Discord](https://discord.gg/FpHugGxRJY).
 
 [![Join me on Discord](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/discord-button.png)](https://discord.gg/FpHugGxRJY) [![Sponsor me on GitHub](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/github-sponsors-button.png)](https://github.com/sponsors/cjber) [![Support me on Ko-fi](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/kofi-button.png)](https://ko-fi.com/cjber)
 
-![The best zones for your skills](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-overview.png)
+![The Gathering page beside the world map, listing the best zones for your skills](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-overview.png)
 
-The Gathering page ranks the best zones for your skills, with their skill ranges, travel time and rate.
+Continue picks up a tour or farm list you left. Under it, each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
 
-![A zone with its nodes and the next zones to move on to](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-zone.png)
+![A zone page with its ore nodes on the map, the loop length and the next zones](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-zone.png)
 
-A zone shows the time to your trained maximum, the chance each node has to raise your skill and the next zones to move on to.
+The card gives the time to your next skill cap and the loop's length. Each node type on the loop shows the skill at which it turns green, and the next zones sit underneath.
 
-![A tour running in Dun Morogh](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-tour.png)
+![A tour running, with its route and node pins on the world map](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-tour.png)
 
-A tour starts at the node nearest you, with Shortest Path Forever drawing the way.
+The route line leads to the next node, and the Gathering Tour section in the tracker follows along.
 
-![Small pins for the nodes still to visit](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-map-pins.png)
+![A farm list with how many of each item you carry and need](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-list.png)
 
-Only the nodes still to visit get a pin on the world map, showing the herb or ore. Nearby nodes share one pin until you zoom in.
+Each row shows how many you carry against how many you need, and the page names the best zone for the rest. Items above your skill turn red with the skill they need.
 
-![The Gathering Tour section of the objective tracker](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-tracker.png)
+![The Gathering page for a Skinning character, listing the best zones for skinning](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-skinning.png)
 
-The objective tracker shows the next node and its distance, your place in the loop, each skill against the next node colour change, your skill-ups, what you gathered, your gold per hour and the zone to move on to.
-
-![A farming list and the best zone to farm it](https://raw.githubusercontent.com/cjber/gathering-guide-forever/main/docs/screenshots/gathering-list.png)
-
-Farm for a list: how many herbs, ores, hides, leather and fish you carry, and the best zone for what you can gather now.
+With Skinning learned, the best zones rank creature groups by skill-ups per ten minutes, with the skill range of their creatures on each card.
 
 These images are captures from the game client.
 
 ## Features
 
-- **Best zones for you.** One ranking for Mining, Herbalism and Skinning by skill-ups per ten minutes, with a click for more zones and a zone search by name.
-- **Skinning.** Find zones for your Skinning skill and follow a tour through groups of skinnable creatures. The tracker shows where to pull and the creature levels. Add leather and hides to the farm list to find groups that drop them.
-- **Fishing.** See fishable zones ordered by the level closest to your Fishing skill, with estimated catch odds and travel time. Choose your own spot to fish. Add fish to the farm list to tour the matching pools you have recorded in GatherMate2.
-- **Zone view.** Picking a zone turns the world map to it and pins its loop. The page shows the time to your trained maximum, every node coloured by its chance to raise your skill, and Next zones for when it rises.
-- **Gathering tours.** Opening a zone starts its tour when nothing else is guiding you. From another zone the tour first takes you there by Shortest Path Forever's usual route, ships and flights included. The loop starts at the node nearest you, with Shortest Path Forever's journey line on the world map, node pins that name themselves on hover, and a Gathering Tour section in the objective tracker. The loop is then reordered by walking distance in the background, so it stops detouring round hills and walls.
-- **Farm for a list.** A shopping list with how many you carry and need, the skill each item above yours needs, and the best zone for what you can gather now.
-- **A calm world map.** While the Gathering page is up or a tour runs, other map markers are cleared so the route and the node pins stand out. Other addons need versions that allow it, and one setting turns this off.
+- **Best zones for you.** One ranking across Mining, Herbalism and Skinning, by skill-ups per ten minutes at your skill, with a search by zone name.
+- **Zone page.** The time to your trained maximum, each node coloured by its chance to raise your skill, and the next zones for when you outgrow this one.
+- **Gathering tours.** Picking a zone starts its tour. Shortest Path Forever takes you there, ships and flights included, then round the loop from the node nearest you. The loop is reordered by walking distance in the background so it stops detouring round hills.
+- **Map pins and tracker.** Pins for the nodes still to visit, and a tracker section with the next node, your place in the loop, skill-ups, your haul and gold per hour.
+- **Farm for a list.** Herbs, ores, leather, hides and fish with how many you need, and the zone that gets you the rest soonest.
+- **Skinning.** Zones ranked by your Skinning skill, and tours through groups of skinnable creatures with where to pull.
+- **Fishing.** Fishable zones by how close their level is to your skill, with catch odds and travel time.
 
-## Known limitations
-
-Skinning uses Classic creature locations and loot. WoW: Forever may differ. Estimates allow 30 seconds per creature to kill, loot and skin, adjustable in the Gathering settings. Other players can reduce the number of creatures available.
-
-Fishing catch odds, skill-up rates and pool yields use Classic data and are unverified on Forever. Estimates assume 15 seconds per cast. Pool times count successful casts. Fishing zone trips use the map centre because water positions are unavailable. GatherMate2_Data supplies no Forever pools, so farm tours use your own records.
-
-Skill-up chances follow Classic's rule: certain while your skill is under 25 above a node's requirement, then 75%, 25% and never from 100 above. WoW: Forever may differ.
-
-Node and item names are in English in every client language. The farm list uses the average amount each node gives. Wilted Peacebloom and Stunted Silverleaf give one herb each. A Poor Copper Vein gives one Copper Ore in 96% of gathers. How many times it can be mined is unknown, so the list assumes one gather. The addon identifies smaller nodes by where they spawn and treats Poor Copper Veins on Zephras Isle as ordinary veins.
-
-The estimated lap time has an assumed respawn floor of ten minutes by default. You can change it in settings. No source gives Forever's actual respawn time or says whether each spawn point has its own timer, so shorter loops are off by default. A zone's rate also counts the trip there from where you stand when it is planned. The time to a skill is left off when a loop's nodes cannot take you that far.
+Skinning and Fishing use Classic creature locations, loot and catch odds, which Forever may change. No source gives node respawn times on Forever, so a lap is never counted as shorter than 10 minutes, a time you can change in the settings.
 
 ## Usage
 
-Open the world map and pick the Gathering tab, or type `/gathering` or `/ggf`.
-
-Other addons can open the farm list or zone ranking directly.
+Open the world map and pick the Gathering tab, or type `/gathering` or `/ggf`. The menu at the top of the page holds the settings.
 
 For a bug report, paste `/ggf report`.
+
+Translated into German, French, Spanish, Brazilian Portuguese, Russian, Korean and Chinese (machine translated; corrections welcome through the [translation form](https://github.com/cjber/gathering-guide-forever/issues/new?template=translation.yml)).
 
 <!-- forever-family:start -->
 
@@ -86,6 +70,12 @@ Bug reports, feature requests and pull requests are welcome on each addon's GitH
 For help, ideas and each day's release notes, join [cjber's Workshop on Discord](https://discord.gg/FpHugGxRJY).
 
 <!-- forever-family:end -->
+
+<!-- forever-credits:start -->
+
+Thanks to .enel and everyone who reported a bug or asked for a feature.
+
+<!-- forever-credits:end -->
 
 Source code and issues: [github.com/cjber/gathering-guide-forever](https://github.com/cjber/gathering-guide-forever). Licence: GPL-3.0-or-later.
 

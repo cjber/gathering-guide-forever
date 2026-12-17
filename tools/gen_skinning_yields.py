@@ -12,11 +12,11 @@ from itertools import permutations
 from math import factorial
 from pathlib import Path
 
-from gen_node_yields import CLASSIC_DB, ROOT, dump_rows, expected_stack
-from gen_skinning import DUMP, skinning_band
+from gen_inputs import CLASSIC_DB, ROOT, classic_db, wago_csv
+from gen_node_yields import dump_rows, expected_stack
+from gen_skinning import skinning_band
 
 ITEM_BUILD = "1.60.1.71139"
-ITEM_CACHE = DUMP.parent
 YIELDS = ROOT / "GatheringGuideForever_Skinning/SkinningYields.lua"
 ITEMS = ROOT / "Data/SkinningItems.lua"
 LootRow = tuple[int, float, int, int, int, int]
@@ -145,12 +145,21 @@ def render(dump: Path, items: Path, sparse: Path) -> dict[Path, str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dump", type=Path, default=DUMP)
-    parser.add_argument("--items", type=Path, default=ITEM_CACHE / f"Item-{ITEM_BUILD}.csv")
-    parser.add_argument("--item-sparse", type=Path, default=ITEM_CACHE / f"ItemSparse-{ITEM_BUILD}.csv")
+    parser.add_argument(
+        "--dump", type=Path, help=f"gzipped classic-db {CLASSIC_DB} dump (default: the pinned download)"
+    )
+    parser.add_argument("--items", type=Path, help=f"Item CSV from Forever {ITEM_BUILD} (default: the pinned download)")
+    parser.add_argument(
+        "--item-sparse", type=Path, help=f"ItemSparse CSV from Forever {ITEM_BUILD} (default: the pinned download)"
+    )
+    parser.add_argument("--offline", action="store_true", help="use cached sources only")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    for output, source in render(args.dump, args.items, args.item_sparse).items():
+    for output, source in render(
+        args.dump or classic_db(args.offline),
+        args.items or wago_csv("Item", ITEM_BUILD, args.offline),
+        args.item_sparse or wago_csv("ItemSparse", ITEM_BUILD, args.offline),
+    ).items():
         if not args.check:
             output.write_text(source, encoding="utf-8")
         elif not output.exists() or output.read_text(encoding="utf-8") != source:

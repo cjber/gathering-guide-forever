@@ -1,0 +1,16 @@
+# Translations
+
+Gathering Guide Forever is written in English, and every phrase it shows goes through `L["..."]`, so a phrase nobody has
+translated just stays English.
+
+It ships in every language the WoW: Forever client has besides English: deDE, esES, esMX, frFR, koKR, ptBR, ruRU,
+zhCN and zhTW. Those files are machine translated, using the game's own words for professions, nodes, zones and the
+rest, and say so on their first line.
+
+To correct a line, change the text on the right in `<locale>.lua`. Keep the `%d`
+and `%s` bits; `%2$s` style numbering works if your word order needs it. Then open a pull request, or paste the lines
+into the [translation form](https://github.com/cjber/gathering-guide-forever/issues/new?template=translation.yml) and
+I'll add them.
+
+New phrases land in `phrases.txt` (`python3 tools/phrases.py > Locales/phrases.txt`), the template with every phrase and
+its English text. `python3 tools/check_locales.py` checks each file against it and prints each language's coverage.

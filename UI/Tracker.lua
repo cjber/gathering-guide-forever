@@ -177,7 +177,7 @@ function Tracker.Blocks()
 	if gained then
 		local text = gained == 1 and L["1 skill-up"] or string.format(L["%d skill-ups"], gained)
 		if rate then
-			text = text .. " · " .. string.format(L["%.1f per 10 min"], rate)
+			text = string.format(L["%s · %.1f per 10 min"], text, rate)
 		end
 		Add("gained", text)
 	end

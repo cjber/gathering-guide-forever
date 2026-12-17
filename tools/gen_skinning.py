@@ -3,12 +3,13 @@
     python3 tools/gen_skinning.py            # rewrite GatheringGuideForever_Skinning/SkinningSpawns.lua
     python3 tools/gen_skinning.py --check    # verify the file is current, and self-check the conversion
 
-Reads the CMaNGOS classic-db dump at DUMP (the same commit Data/NodeSkills.lua pins) and the client's UiMap and
-UiMapAssignment tables from wago.tools at the build forever_sim/fetch.py pins, cached in tools/.cache/forever_sim.
-Client data is fetched once and never committed.
+Reads the CMaNGOS classic-db dump (the same commit Data/NodeSkills.lua pins) and the client's UiMap and
+UiMapAssignment tables from wago.tools at the build forever_sim/fetch.py pins, both fetched by gen_inputs.py into
+tools/.cache and never committed. --offline uses the cache only.
 """
 
 import argparse
+import csv
 import gzip
 import re
 import time
@@ -17,12 +18,10 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from forever_sim.fetch import BUILD, db2
-from gen_node_yields import CLASSIC_DB, FIELD, ROOT, SQL_ROW
+from forever_sim.fetch import BUILD
+from gen_inputs import CLASSIC_DB, ROOT, classic_db, wago_csv
+from gen_node_yields import FIELD, SQL_ROW
 
-# The dump gen_node_yields.py and Data/NodeSkills.lua name, cached by the SkillUp Forever checkout beside this repo.
-DUMP = Path.home() / "drive/mods/wow/skillup-forever/tools/.cache" / f"classicdb-{CLASSIC_DB[:7]}.sql.gz"
-CACHE = ROOT / "tools/.cache/forever_sim"
 OUTPUT = ROOT / "GatheringGuideForever_Skinning/SkinningSpawns.lua"
 # Map 0 is Eastern Kingdoms and 1 is Kalimdor; every other map is an instance or a battleground.
 CONTINENTS = (0, 1)
@@ -352,9 +351,14 @@ def render(clusters: list[tuple[int, Cluster]], unmapped: int, creatures: dict[i
     return "\n".join(lines) + "\n"
 
 
-def build(dump: Path) -> tuple[str, int, int, int, int]:
-    maps = db2(CACHE, "UiMap", offline=False)
-    assignments = zones(maps, db2(CACHE, "UiMapAssignment", offline=False))
+def rows(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8-sig") as file:
+        return list(csv.DictReader(file))
+
+
+def build(dump: Path, offline: bool) -> tuple[str, int, int, int, int]:
+    maps = rows(wago_csv("UiMap", BUILD, offline))
+    assignments = zones(maps, rows(wago_csv("UiMapAssignment", BUILD, offline)))
     spawns, unmapped, creatures = skinning_spawns(dump, assignments)
     clusters = cluster_spawns(spawns, zone_by_id(assignments), PULL_RADIUS)
     return (
@@ -419,11 +423,16 @@ def self_check() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dump", type=Path, default=DUMP, help=f"gzipped classic-db {CLASSIC_DB} dump")
+    parser.add_argument(
+        "--dump", type=Path, help=f"gzipped classic-db {CLASSIC_DB} dump (default: the pinned download)"
+    )
+    parser.add_argument("--offline", action="store_true", help="use cached sources only")
     parser.add_argument("--check", action="store_true", help="verify the bundled spawn file is current")
     args = parser.parse_args()
     started = time.perf_counter()
-    source, zone_count, cluster_count, spawn_count, unmapped = build(args.dump)
+    source, zone_count, cluster_count, spawn_count, unmapped = build(
+        args.dump or classic_db(args.offline), args.offline
+    )
     elapsed = time.perf_counter() - started
     summary = (
         f"{zone_count} zones, {cluster_count} clusters, {spawn_count} spawn band parts, {unmapped} unmapped"
