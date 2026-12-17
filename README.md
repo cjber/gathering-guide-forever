@@ -12,6 +12,10 @@ The best zones for your Mining, Herbalism, Skinning and Fishing in WoW: Forever,
 
 Gathering Guide Forever adds a Gathering page to the world map's quest log. It ranks the zones that raise your gathering skills fastest, then walks you round a loop of their nodes with [Shortest Path Forever](https://www.curseforge.com/wow/addons/shortest-path-forever). With Mining and Herbalism both learned, one loop takes in veins and herbs together.
 
+<p align="center"><img src="docs/screenshots/gathering-lead.png" width="960" alt="A Mining tour of Dun Morogh on the world map, with the route Shortest Path Forever draws and the Gathering page beside it"></p>
+
+<p align="center"><em>A generated preview of a Mining tour, drawn with the game's own art. The route is Shortest Path Forever's own.</em></p>
+
 <p align="center"><img src="docs/screenshots/gathering-overview.png" width="960" alt="The Gathering page beside the world map, listing the best zones for your skills"></p>
 
 Continue picks up a tour or farm list you left. Under it, each zone card shows the skill range on its loop, the travel time and the skill-ups to expect in ten minutes.
