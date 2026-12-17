@@ -6,7 +6,7 @@ if GetLocale() ~= "deDE" then
 end
 local L = ns.L
 
-L["%.1f per 10 min"] = "%.1f per 10 min"
+L[" · "] = " · "
 L["%.1f skill-ups per 10 min"] = "%.1f skill-ups per 10 min"
 L["%d min"] = "%d min"
 L["%d minutes"] = "%d minutes"
@@ -27,6 +27,7 @@ L["%s needs ForeverCore. Install it from CurseForge, or choose Reinstall on Fore
 L["%s to %d in about %d min"] = "%s to %d in about %d min"
 L["%s tour"] = "%s tour"
 L["%s x%d"] = "%s x%d"
+L["%s · %.1f per 10 min"] = "%s · %.1f per 10 min"
 L["%s · node %d of %d"] = "%s · node %d of %d"
 L["%s: %d gathered"] = "%s: %d gathered"
 L["%s: %d gathered, %d still needed"] = "%s: %d gathered, %d still needed"

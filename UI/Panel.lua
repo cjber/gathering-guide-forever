@@ -87,7 +87,7 @@ local function SkillLine(withLevel)
 	for _, skill in ipairs(ns.Skills.Learned()) do
 		parts[#parts + 1] = string.format("%s %d", skill.label, skill.rank)
 	end
-	return table.concat(parts, " · ")
+	return table.concat(parts, L[" · "])
 end
 
 ---@param seconds number?
@@ -216,7 +216,7 @@ local function TourCard(last, refresh)
 		if last.gained then
 			local gained = last.gained == 1 and L["1 skill-up so far"]
 				or string.format(L["%d skill-ups so far"], last.gained)
-			line = line .. " · " .. gained
+			line = line .. L[" · "] .. gained
 		end
 		card.bar = { have = last.pos, need = last.total }
 		card.corner = string.format(L["%d of %d"], last.pos, last.total)
@@ -726,7 +726,7 @@ local function ListZoneCard(zone, listRows)
 	elseif #zone.lacking > 0 then
 		lines[1] = string.format(L["Short of %s here"], table.concat(zone.lacking, ", "))
 	end
-	lines[#lines + 1] = table.concat(found, " · ")
+	lines[#lines + 1] = table.concat(found, L[" · "])
 	lines[#lines + 1] = L["The loop takes only your list's nodes"]
 	local have, need = ListProgress(listRows)
 	return {

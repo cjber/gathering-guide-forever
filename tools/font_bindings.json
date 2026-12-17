@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "fa2a69586c70b6b210b5fccbcf361ff01ff9ee73a34c671ab12e7e74fd27b45f",
+      "sha256": "cb66edfed3fc61cdf120caa6ebb4fd0e250695d47f818412845f815e4cc0e92d",
       "review": "Checked every view spec against the RowTypes Build and Fill functions: each row font string is created with one FontObject and later only changes colour, so the heading, header, card, node, item, place, zone, more, check and text rows keep the fonts listed. SearchBoxTemplate draws Instructions with GameFontDisableSmall (InputBoxInstructionsTemplate in the pinned Blizzard InputBoxTemplates.xml). SharedButtonSmallTemplate declares the footer button's normal, highlight and disabled FontObjects in the pinned ThreeSliceButtonTemplate.xml. Skill labels substituted into these formats are bound under Core/Core.lua. Zone, node and item names, numbers, level ranges, user input, tooltips and the ForeverCore settings menu are excluded.",
       "bindings": [
         {
@@ -24,7 +24,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.heading Sub",
-          "literal": " · "
+          "phrase": " · "
         },
         {
           "font": "GameFontNormalMed3",
@@ -164,7 +164,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.card Lines",
-          "literal": " · "
+          "phrase": " · "
         },
         {
           "font": "GameFontHighlightSmall",
@@ -394,7 +394,7 @@
         {
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.card Lines",
-          "literal": " · "
+          "phrase": " · "
         },
         {
           "font": "GameFontHighlightSmall",
@@ -549,7 +549,7 @@
     },
     {
       "source": "UI/Tracker.lua",
-      "sha256": "0c6e7261c2630369ba3b5f9113cd8a7af5343bf43b3cd5c58ff2bd745e806816",
+      "sha256": "4957758f8e61008933110af720dd46d2b821103fa494cac6a6f5147fba784e0b",
       "review": "In the pinned Blizzard ObjectiveTracker XML the module Header.Text inherits ObjectiveTrackerHeaderFont, and both a block's HeaderText and an objective line's Text inherit ObjectiveTrackerLineFont. LayoutContents and ForeverCore v1.17.5 TrackerSection.UpdateText only set text and colour. ForeverCore's TrackerHost swaps in its own chat-face font while another addon has shrunk the shared fonts below the game's minimum; that fallback is not covered. Zone, node and item names, coin strings and numbers are game data.",
       "bindings": [
         {
@@ -590,7 +590,7 @@
         {
           "font": "ObjectiveTrackerLineFont",
           "widget": "ObjectiveTracker default objective line Text",
-          "phrase": "%.1f per 10 min"
+          "phrase": "%s · %.1f per 10 min"
         },
         {
           "font": "ObjectiveTrackerLineFont",
@@ -616,11 +616,6 @@
           "font": "ObjectiveTrackerLineFont",
           "widget": "ObjectiveTracker default objective line Text",
           "phrase": "Loops finished: %d"
-        },
-        {
-          "font": "ObjectiveTrackerLineFont",
-          "widget": "ObjectiveTracker default objective line Text",
-          "literal": " · "
         },
         {
           "font": "ObjectiveTrackerLineFont",

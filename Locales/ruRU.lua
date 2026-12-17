@@ -4,12 +4,13 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["%.1f per 10 min"] = "%.1f за 10 мин"
+L[" · "] = ", "
+L["%s · %.1f per 10 min"] = "%s, %.1f за 10 мин"
 L["%.1f skill-ups per 10 min"] = "%.1f повышений навыка за 10 мин"
 L["%d min"] = "%d мин"
 L["%d minutes"] = "%d минут"
 L["%d more: click to show"] = "%d ещё: нажмите, чтобы показать"
-L["%d nodes · %d min loop"] = "%d узлов · цикл %d мин"
+L["%d nodes · %d min loop"] = "%d узлов, цикл %d мин"
 L["%d of %d"] = "%d из %d"
 L["%d seconds"] = "%d секунд"
 L["%d skill-ups"] = "%d повышений навыка"
@@ -27,7 +28,7 @@ L["%s needs ForeverCore. Install it from CurseForge, or choose Reinstall on Fore
 L["%s to %d in about %d min"] = "%s до %d примерно за %d мин"
 L["%s tour"] = "Тур: %s"
 L["%s x%d"] = "%s x%d"
-L["%s · node %d of %d"] = "%s · узел %d из %d"
+L["%s · node %d of %d"] = "%s, узел %d из %d"
 L["%s: %d gathered"] = "%s: добыто %d"
 L["%s: %d gathered, %d still needed"] = "%s: добыто %d, нужно ещё %d"
 L["%s: %s are out of date. Update them to fix this."] =

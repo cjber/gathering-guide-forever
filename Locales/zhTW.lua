@@ -4,7 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["%.1f per 10 min"] = "每 10 分鐘 %.1f"
+L[" · "] = " · "
+L["%s · %.1f per 10 min"] = "%s · 每 10 分鐘 %.1f"
 L["%.1f skill-ups per 10 min"] = "每 10 分鐘 %.1f 次技能提升"
 L["%d min"] = "%d 分鐘"
 L["%d minutes"] = "%d 分鐘"

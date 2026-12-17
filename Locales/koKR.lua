@@ -4,7 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["%.1f per 10 min"] = "10분당 %.1f"
+L[" · "] = " · "
+L["%s · %.1f per 10 min"] = "%s · 10분당 %.1f"
 L["%.1f skill-ups per 10 min"] = "10분당 %.1f 숙련도 상승"
 L["%d min"] = "%d분"
 L["%d minutes"] = "%d분"
