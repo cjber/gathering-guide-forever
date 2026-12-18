@@ -1,10 +1,10 @@
 {
-  "input_digest": "aa63c2adc61c6acc1e0c711746a1d19c993b306acb52b181ffef259337284dab",
-  "runtime_sha256": "aa63c2adc61c6acc1e0c711746a1d19c993b306acb52b181ffef259337284dab",
-  "candidate": "c116d94d1037f0874b886331be50ba3e9acb0355140c6bfbed5db618681646c3",
-  "client_build": "1.60.1.71427 (Interface 16001)",
+  "input_digest": "590048ec60c702f2dfd839f6087641aa4134150816468b34355b6d4fc374feff",
+  "runtime_sha256": "590048ec60c702f2dfd839f6087641aa4134150816468b34355b6d4fc374feff",
+  "candidate": "9860a2c4eca765f5795bae335886585ed5e8f6c396710e1ba00a040e618f51fa",
+  "client_build": "1.60.1.71542 (Interface 16001)",
   "tested_artifact": "release-package",
-  "source_commit": "b1548f40eae5c7ec4b7b302463f10b45cfaa42a4",
+  "source_commit": "abf7415673e15bcf01ea6eda6e4ea87a18c49e74",
   "flows": [
     {
       "name": "addon-list",
@@ -16,8 +16,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/8e467a49f36aea72bed3738e9caf9b10/raw/fed561c4683b40ff54e9bfce5db3ff15a0e32ac1/1-addon-list.png",
-      "sha256": "d9ddb85b31530b757588f973ce6d4be1b14b09e10f00e8ddedb6cabda28b20bc"
+      "url": "https://gist.githubusercontent.com/cjber/be7bbb8e466aea59e8a41d024b9a1728/raw/ed6fba462237622c987f98a3a20f81828f0d60a8/1-addon-list.png",
+      "sha256": "a321997db333a2d92a1b1149c9b0a3b8f4c132e820244ac03cda7458014c78ed"
     }
   ]
 }
