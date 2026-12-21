@@ -8,7 +8,8 @@ loop, its length, its time, the skill-ups and the time to the goal come from the
 Core/Planner.lua, run by tools/scenes.lua under LuaJIT. The route between the nodes is Shortest Path Forever's own
 Path.FindSync, run by LuaJIT on its pinned sources, and drawn as its Route.lua draws a walk. The map is the client's art
 with every overlay drawn, the pins are media/Nodes' own art and the page's rows follow UI/Panel.lua's measurements. The
-game client is never started or read. The character is a chosen one, Mining 47 standing in Kharanos.
+saved lead is scaled to LEAD_WIDTH so the PNG sits under CurseForge's 2 MB gallery limit. The game client is never
+started or read. The character is a chosen one, Mining 47 standing in Kharanos.
 """
 
 import io
@@ -68,6 +69,8 @@ GOLD = (1.0, 0.82, 0.0)
 MUTED = (0.6, 0.6, 0.6)
 PANEL_PAD = 12  # UI/Panel.lua's PAD
 FOOTER = 40
+# The 2x render is dense enough to be 3.25 MB; this width keeps the lead at 1.86 MB, under CurseForge's 2 MB limit.
+LEAD_WIDTH = 1440
 
 
 def load_wowmock():
@@ -436,6 +439,9 @@ def main():
     frame_x, frame_y, frame_w, frame_h = rects["frame"]
     # The portrait's book overhangs the frame's top left; the other edges are the frame's own.
     lead = crop(canvas, frame_x - 8, frame_y - 8, frame_w + 8 + 2, frame_h + 8 + 2)
+    wm = load_wowmock()
+    height = round(lead.image.height * LEAD_WIDTH / lead.image.width)
+    lead.image = lead.image.resize((LEAD_WIDTH, height), wm.Image.Resampling.LANCZOS)
     lead.save(OUT / "gathering-lead.png")
 
 
