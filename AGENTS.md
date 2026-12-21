@@ -40,7 +40,7 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
 - Never stretch art: draw at native aspect through `ns.Fit` (`Core/Core.lua`); `tools/lint_art.py` refuses a raw art
   setter elsewhere unless its line says `-- art-ok: reason` (WFA-27). A scalar `select(...)` in last position is
   parenthesized or carries `-- multi-value: reason`.
-- Atlases from the client only, native aspect (`ns.Fit`), except the map pins, which are the addon's own art
+- Atlases from the client only, except the map pins, which are the addon's own art
   (`media/Nodes/`, `tools/export_nodes.py`). No minimap button, no chat messages. Vendored
   `tools/forever_tools` and `tools/forever_sim` refresh with
   `python3 tools/forever_tools/sync.py update --source ../forever-core`; never edit them here.
@@ -55,8 +55,7 @@ required check. `headless-smoke` is a commit status posted from the in-game agen
 
 ## Core flows
 
-The flows players rely on, each walked by a scenario that must stay green (WFA-41). A change to
-how one behaves ships as a CurseForge beta first.
+The flows players rely on; WFA-41 says how a change to one ships.
 
 - Open the Gathering page and see the best zones for your skills, with the rest a click away: `tests/sim/gathering_tour_scenario.lua`
 - Search zones by name and open one to see its nodes and next zones: `tests/sim/gathering_tour_scenario.lua`
