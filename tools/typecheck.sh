@@ -35,6 +35,7 @@ python3 tools/lint_secret.py
 python3 tools/check_family.py
 python3 tools/check_store_page.py
 python3 tools/lint_client_calls.py
+python3 tools/lint_wowlua.py
 python3 tools/check_font_glyphs.py
 python3 tools/check_editorconfig.py
 # A locale gap falls back to English; --release (release prep) is where one fails.
