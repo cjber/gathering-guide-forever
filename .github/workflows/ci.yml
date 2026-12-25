@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       # Every tool version lives in this checkout's tools/toolchain.json, which the action reads (its manifest input
       # defaults to that file, resolved against the workspace) and installs and verifies each pin from.
-      - uses: cjber/forever-core/.github/actions/toolchain@9380389a2d2082f75f50c45fa3cb6d810a7acfb2 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
         with:
           tools: lua stylua
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cjber/forever-core/.github/actions/toolchain@9380389a2d2082f75f50c45fa3cb6d810a7acfb2 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
         with:
           tools: lua luals wowlua_ls
       - name: Read the ForeverCore ref
@@ -180,7 +180,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: cjber/forever-core/.github/actions/toolchain@9380389a2d2082f75f50c45fa3cb6d810a7acfb2 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
         with:
           tools: gitleaks
       - run: gitleaks git --redact --no-banner .
@@ -210,7 +210,7 @@ jobs:
           path: forever-core
           persist-credentials: false
       # The package gate parses and runs Lua, so it needs the pinned LuaJIT and luac5.1 from tools/toolchain.json.
-      - uses: cjber/forever-core/.github/actions/toolchain@9380389a2d2082f75f50c45fa3cb6d810a7acfb2 # main
+      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
         with:
           tools: lua
       # .pkgmeta's manual changelog, which the release fills with the version's entry.
