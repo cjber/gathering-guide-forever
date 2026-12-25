@@ -1,23 +1,67 @@
 {
-  "input_digest": "590048ec60c702f2dfd839f6087641aa4134150816468b34355b6d4fc374feff",
-  "runtime_sha256": "590048ec60c702f2dfd839f6087641aa4134150816468b34355b6d4fc374feff",
-  "candidate": "9860a2c4eca765f5795bae335886585ed5e8f6c396710e1ba00a040e618f51fa",
-  "client_build": "1.60.1.71542 (Interface 16001)",
+  "input_digest": "300bffe2b56fd203d7220ba411896fe6c443c5f0172997169dd754d31ee9a89a",
+  "runtime_sha256": "300bffe2b56fd203d7220ba411896fe6c443c5f0172997169dd754d31ee9a89a",
+  "candidate": "997805be196f15dd7f104d24267c4b5af77f7d48741a0a7acb2e0a8c87a83640",
+  "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "release-package",
-  "source_commit": "abf7415673e15bcf01ea6eda6e4ea87a18c49e74",
+  "source_commit": "82b39e98f3fe290f7b30d9f06d7ca3b10925e974",
   "flows": [
     {
-      "name": "addon-list",
+      "name": "barrens-card",
       "steps": [
-        "sha256:ef21e1033d1c85baa0e9a2484cdcbab7b7896bff97c3b65e6ca61a77fb858526 notes-gathering-guide-forever.lua"
+        "sha256:1f71394ccf1ad017338c1fa76a984161296114ec077d9df5059439300c5e360a barrens-card.lua"
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "barrens-zone-page",
+      "steps": [
+        "sha256:cbaf489a77461b5c31556aa417115f09da19f3bb995ec7f12c42ab319214b408 barrens-zone-page.lua"
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "list-no-match",
+      "steps": [
+        "sha256:793fcf7eb165ec519dd00622a77fdfc177acea535e5cf1d209770c6cae0a4082 list-no-match.lua"
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "list-no-match-cleared",
+      "steps": [
+        "sha256:9ff62f649f9df0db7e094aa0b73ad249412ac79b7ab8c6bbc7bcd07196602236 list-no-match-cleared.lua"
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "list-already-listed",
+      "steps": [
+        "sha256:1abfe70db78e1ceaf7aabf5be4fc7b42493f5ebdaebf4e43315192bcc93f7b56 list-already-listed.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/be7bbb8e466aea59e8a41d024b9a1728/raw/ed6fba462237622c987f98a3a20f81828f0d60a8/1-addon-list.png",
-      "sha256": "a321997db333a2d92a1b1149c9b0a3b8f4c132e820244ac03cda7458014c78ed"
+      "url": "https://gist.githubusercontent.com/cjber/68decab1668603822b1a44253caa5152/raw/1fa00697d98edb7b1af17ecf20d38cf7a9961ebf/1-barrens-card.png",
+      "sha256": "6097e2e3b7a0ee57133e12b343b1147692bd19f2c1ddf0447f57f1c690dcd378"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/68decab1668603822b1a44253caa5152/raw/1fa00697d98edb7b1af17ecf20d38cf7a9961ebf/2-barrens-zone-page.png",
+      "sha256": "52df6ccd90609b7e639c86cf967615f26e4553473c3448e6157b94d9b252eed8"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/68decab1668603822b1a44253caa5152/raw/1fa00697d98edb7b1af17ecf20d38cf7a9961ebf/3-list-no-match.png",
+      "sha256": "9f549a57113b58beb6b5a568d3aff7791f5509e37da62f3185074076bd5e8f74"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/68decab1668603822b1a44253caa5152/raw/1fa00697d98edb7b1af17ecf20d38cf7a9961ebf/4-list-no-match-cleared.png",
+      "sha256": "bc22a80fac2348e61000dd56d73dc3778165adf5e37a5488b3c82150fd728725"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/68decab1668603822b1a44253caa5152/raw/1fa00697d98edb7b1af17ecf20d38cf7a9961ebf/5-list-already-listed.png",
+      "sha256": "930cd9ea4a61efdee32a9eed2582607c18269bd6b008a5bd0c20488c7f58bbf9"
     }
   ]
 }
