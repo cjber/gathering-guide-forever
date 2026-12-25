@@ -122,14 +122,30 @@ local function Ranges(zone, learned)
 	return lines
 end
 
--- A zone's node names, each in its difficulty colour at its profession's skill.
+-- A zone's node names, each once, in its difficulty colour at its profession's skill. A creature in two skinning
+-- bands takes the colour of the hardest band the player can work, else of the easiest.
 ---@param types GGNodeType[]
 ---@param ranks table<string, number>
 ---@return string
 local function NodeNames(types, ranks)
+	local order, shown = {}, {}
+	for _, node in ipairs(types) do
+		local best, rank = shown[node.name], ranks[node.kind]
+		if not best then
+			order[#order + 1] = node.name
+			shown[node.name] = node
+		elseif node.required <= rank then
+			if best.required > rank or node.required > best.required then
+				shown[node.name] = node
+			end
+		elseif node.required < best.required then
+			shown[node.name] = node
+		end
+	end
 	local names = {}
-	for i, node in ipairs(types) do
-		names[i] = ns.Skills.Colored(node.name, ranks[node.kind], node.required)
+	for i, name in ipairs(order) do
+		local node = shown[name]
+		names[i] = ns.Skills.Colored(name, ranks[node.kind], node.required)
 	end
 	return table.concat(names, "  ")
 end
@@ -705,6 +721,18 @@ function Panel.Matches(text)
 	return found
 end
 
+-- Why a typed text offers no item: every match is on the list already, or the list covers no such item.
+---@param text string
+---@return string
+local function NoMatchText(text)
+	for name in pairs(ns.Planner.Items()) do
+		if name:lower():find(text:lower(), 1, true) then
+			return L["That is already on your list."]
+		end
+	end
+	return L["No item matches. The list takes ore, herbs, leather and pool fish."]
+end
+
 -- The card of the list's chosen zone: the trip, the time for the whole list or what the zone comes short of, and how
 -- about how many of each item its nodes give.
 ---@param zone table a Planner.ListZones zone
@@ -807,7 +835,12 @@ function Panel.ListSpecs(refresh)
 		}
 	end
 	out[#out + 1] = { type = "search", ends = true }
-	for _, item in ipairs(Panel.Matches(view.query)) do
+	local matches = Panel.Matches(view.query)
+	local unmatched = #matches == 0 and (view.query or "") ~= ""
+	if unmatched then
+		out[#out + 1] = { type = "text", text = NoMatchText(view.query) }
+	end
+	for _, item in ipairs(matches) do
 		out[#out + 1] = {
 			type = "node",
 			icon = ns.Planner.Icon(item, items[item].kind),
@@ -823,7 +856,9 @@ function Panel.ListSpecs(refresh)
 		}
 	end
 	if #listRows == 0 then
-		out[#out + 1] = { type = "text", text = L["Search for an item to add it."] }
+		if not unmatched then
+			out[#out + 1] = { type = "text", text = L["Search for an item to add it."] }
+		end
 		return out
 	end
 	if #missing == 0 then

@@ -75,6 +75,8 @@ L["Mining"] = "采矿"
 L["Next zones"] = "后续区域"
 L["Next: %s"] = "下一个：%s"
 L["No fishable zone found."] = "未找到可钓鱼的区域。"
+L["No item matches. The list takes ore, herbs, leather and pool fish."] =
+	"没有匹配的物品。清单支持矿石、草药、皮革和鱼群中的鱼。"
 L["No node here can raise your skill."] = "此处没有节点能提升你的技能。"
 L["No zone can raise your skill."] = "没有区域能提升你的技能。"
 L["No zone has anything on your list that you can gather at your skill."] =
@@ -109,6 +111,7 @@ L["Start again from the node nearest you"] = "从离你最近的节点重新开�
 L["Start farming"] = "开始采集"
 L["Start tour"] = "开始巡回"
 L["Stop tour"] = "停止巡回"
+L["That is already on your list."] = "该物品已在你的清单中。"
 L["The herb and ore pictures on this addon's map pins and on GatherMate2's, on the minimap and the world map. With Gathering or the game item icons, GatherMate2's minimap pins are see-through and close nodes keep its hollow ring, so the game's tracking dot shows under them."] =
 	"本插件地图标记和 GatherMate2 标记上的草药与矿石图片，在小地图和世界地图上也是如此。使用 Gathering 或游戏物品图标时，GatherMate2 的小地图标记会变为透明，近距离节点会保留其空心圆环，从而露出下方的游戏追踪圆点。"
 L["The journey could not start."] = "无法开始行程。"

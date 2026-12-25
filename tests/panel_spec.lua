@@ -205,6 +205,37 @@ do
 	skills[182] = nil
 end
 
+-- A creature in two skinning bands is named once on a card, in the colour of the hardest band the player can work,
+-- else of the easiest.
+do
+	local ranking = ns.Planner.Ranking
+	local function Row(name, required)
+		return { name = name, kind = "Mining", required = required, count = 1 }
+	end
+	local types = {
+		Row("Zhevra Runner", 100),
+		Row("Plainstrider", 200),
+		Row("Raptor", 200),
+		Row("Plainstrider", 100),
+		Row("Zhevra Runner", 140),
+		Row("Raptor", 180),
+	}
+	ns.Planner.Ranking = function()
+		return { zones = { { uiMapID = 1413, name = "The Barrens", types = types, ranges = {}, rate = 1 } }, total = 1 }
+	end
+	local names = Find(ns.Panel.OverviewSpecs(Nothing), "card", "The Barrens").lines[2]
+	local function Coloured(name, required)
+		return ns.Skills.Colored(name, 146, required)
+	end
+	local expected = table.concat({
+		Coloured("Zhevra Runner", 140),
+		Coloured("Plainstrider", 100),
+		Coloured("Raptor", 180),
+	}, "  ")
+	assert(names == expected, names)
+	ns.Planner.Ranking = ranking
+end
+
 -- A tour saved without its position is offered with no bar and no made-up numbers.
 ns.Char.last = { kind = "Mining", uiMapID = 1417, name = "Arathi Highlands" }
 tour = Find(ns.Panel.OverviewSpecs(Nothing), "card", "Arathi Highlands tour")
@@ -367,6 +398,31 @@ assert(ns.Panel.AutoStart(zone) == "reason blocked", "a refused start says why")
 -- An item already on the list is not offered again.
 assert(ns.Planner.Listed("Copper Ore") and #ns.Panel.Matches("copper ore") == 0, "a listed item is not offered")
 assert(ns.Panel.Matches("tin ore")[1] == "Tin Ore", "an unlisted item is offered")
+
+-- A typed item with nothing to offer says why, and clearing the box takes the line away.
+do
+	-- The pages opened since replaced the view the search above typed into.
+	local _, typed = ns.Panel.State()
+	local list = ns.Char.list
+	local none = "No item matches. The list takes ore, herbs, leather and pool fish."
+	local listed = "That is already on your list."
+	local function Says(query, text)
+		typed.query = query
+		for _, spec in ipairs(ns.Panel.ListSpecs(Nothing)) do
+			if spec.type == "text" and spec.text == text then
+				return true
+			end
+		end
+		return false
+	end
+	assert(Says("qqzz", none), "a query with no match says so")
+	assert(not Says("", none) and not Says(nil, none), "no query, no message")
+	assert(not Says("tin ore", none) and not Says("tin ore", listed), "an offered item needs no message")
+	assert(Says("copper ore", listed) and not Says("copper ore", none), "a listed item says it is listed")
+	ns.Char.list = {}
+	assert(Says("qqzz", none) and not Says("qqzz", "Search for an item to add it."), "an empty list too")
+	ns.Char.list, typed.query = list, nil
+end
 
 -- The list's zone card says how long all of it takes, or what the zone comes short of.
 shopping.onClick()

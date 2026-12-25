@@ -77,6 +77,8 @@ L["Mining"] = "Minería"
 L["Next zones"] = "Zonas siguientes"
 L["Next: %s"] = "Siguiente: %s"
 L["No fishable zone found."] = "No se ha encontrado ninguna zona donde pescar."
+L["No item matches. The list takes ore, herbs, leather and pool fish."] =
+	"Ningún objeto coincide. La lista admite menas, hierbas, cuero y peces de bancos."
 L["No node here can raise your skill."] = "Ningún nodo aquí puede subir tu habilidad."
 L["No zone can raise your skill."] = "Ninguna zona puede subir tu habilidad."
 L["No zone has anything on your list that you can gather at your skill."] =
@@ -112,6 +114,7 @@ L["Start again from the node nearest you"] = "Empezar de nuevo desde el nodo má
 L["Start farming"] = "Iniciar farmeo"
 L["Start tour"] = "Iniciar ronda"
 L["Stop tour"] = "Detener ronda"
+L["That is already on your list."] = "Eso ya está en tu lista."
 L["The herb and ore pictures on this addon's map pins and on GatherMate2's, on the minimap and the world map. With Gathering or the game item icons, GatherMate2's minimap pins are see-through and close nodes keep its hollow ring, so the game's tracking dot shows under them."] =
 	"Las imágenes de hierbas y mineral de los marcadores de mapa de este addon y de GatherMate2, en la miniatura y en el mapa del mundo. Con Gathering o los iconos de objetos del juego, los marcadores de la miniatura de GatherMate2 son transparentes y los nodos cercanos conservan su anillo hueco, así que el punto de seguimiento del juego se ve debajo."
 L["The journey could not start."] = "No se pudo iniciar el recorrido."

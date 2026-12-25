@@ -3,7 +3,7 @@
   "producers": [
     {
       "source": "UI/Panel.lua",
-      "sha256": "cb66edfed3fc61cdf120caa6ebb4fd0e250695d47f818412845f815e4cc0e92d",
+      "sha256": "4ee0a8e9e0db43a9af4675588722fdd3f5595f40c754a807ce3f37a70910f121",
       "review": "Checked every view spec against the RowTypes Build and Fill functions: each row font string is created with one FontObject and later only changes colour, so the heading, header, card, node, item, place, zone, more, check and text rows keep the fonts listed. SearchBoxTemplate draws Instructions with GameFontDisableSmall (InputBoxInstructionsTemplate in the pinned Blizzard InputBoxTemplates.xml). SharedButtonSmallTemplate declares the footer button's normal, highlight and disabled FontObjects in the pinned ThreeSliceButtonTemplate.xml. Skill labels substituted into these formats are bound under Core/Core.lua. Zone, node and item names, numbers, level ranges, user input, tooltips and the ForeverCore settings menu are excluded.",
       "bindings": [
         {
@@ -260,6 +260,16 @@
           "font": "GameFontHighlightSmall",
           "widget": "RowTypes.text Text",
           "phrase": "No zone with nodes for your skills matches."
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.text Text",
+          "phrase": "No item matches. The list takes ore, herbs, leather and pool fish."
+        },
+        {
+          "font": "GameFontHighlightSmall",
+          "widget": "RowTypes.text Text",
+          "phrase": "That is already on your list."
         },
         {
           "font": "GameFontHighlightSmall",

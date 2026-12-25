@@ -81,6 +81,8 @@ L["Mining"] = "Горное дело"
 L["Next zones"] = "Следующие зоны"
 L["Next: %s"] = "Далее: %s"
 L["No fishable zone found."] = "Не найдено зоны, где можно рыбачить."
+L["No item matches. The list takes ore, herbs, leather and pool fish."] =
+	"Нет подходящих предметов. В список можно добавить руду, травы, кожу и рыбу из косяков."
 L["No node here can raise your skill."] =
 	"Ни один узел здесь не может повысить ваш навык."
 L["No zone can raise your skill."] = "Ни одна зона не может повысить ваш навык."
@@ -120,6 +122,7 @@ L["Start again from the node nearest you"] = "Начать заново с бл�
 L["Start farming"] = "Начать фарм"
 L["Start tour"] = "Начать тур"
 L["Stop tour"] = "Остановить тур"
+L["That is already on your list."] = "Это уже есть в вашем списке."
 L["The herb and ore pictures on this addon's map pins and on GatherMate2's, on the minimap and the world map. With Gathering or the game item icons, GatherMate2's minimap pins are see-through and close nodes keep its hollow ring, so the game's tracking dot shows under them."] =
 	"Картинки трав и руды на метках карты этого аддона и GatherMate2, на миникарте и карте мира. С Gathering или значками предметов игры метки миникарты GatherMate2 становятся прозрачными, а ближайшие узлы сохраняют пустое кольцо, поэтому под ними видна точка отслеживания игры."
 L["The journey could not start."] = "Путешествие не смогло начаться."
