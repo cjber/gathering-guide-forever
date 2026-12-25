@@ -8,6 +8,25 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [1.0.0] - 2026-12-25
+
+<!-- discord-image: docs/screenshots/gathering-overview.png -->
+
+### Added
+
+- **Patch notes in Addon Gazette.** With Addon Gazette installed, Gathering Guide Forever's release notes show in game after each update. Without it nothing changes.
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+- The description in the AddOns list now says that guided tours cover Mining, Herbalism and Skinning. Fishing zones are ranked without a tour.
+
+### Fixed
+
+- A zone card names each skinning creature once.
+- Farm for a list says when what you typed matches no item, or is on your list already.
+- When there is little room under the quest tracker, sections higher up stay and lower ones are hidden first.
+
 ## [0.5.0] - 2026-12-17
 
 <!-- discord-image: docs/screenshots/gathering-overview.png -->
