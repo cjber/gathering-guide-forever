@@ -80,6 +80,8 @@ L["Mining"] = "채광"
 L["Next zones"] = "다음 지역"
 L["Next: %s"] = "다음: %s"
 L["No fishable zone found."] = "낚시할 수 있는 지역을 찾지 못했습니다."
+L["No item matches. The list takes ore, herbs, leather and pool fish."] =
+	"일치하는 아이템이 없습니다. 목록에는 광석, 약초, 가죽, 물고기 떼의 물고기를 넣을 수 있습니다."
 L["No node here can raise your skill."] = "여기에는 숙련도를 올릴 수 있는 노드가 없습니다."
 L["No zone can raise your skill."] = "숙련도를 올릴 수 있는 지역이 없습니다."
 L["No zone has anything on your list that you can gather at your skill."] =
@@ -115,6 +117,7 @@ L["Start again from the node nearest you"] = "가장 가까운 노드에서 다�
 L["Start farming"] = "파밍 시작"
 L["Start tour"] = "투어 시작"
 L["Stop tour"] = "투어 중지"
+L["That is already on your list."] = "이미 목록에 있습니다."
 L["The herb and ore pictures on this addon's map pins and on GatherMate2's, on the minimap and the world map. With Gathering or the game item icons, GatherMate2's minimap pins are see-through and close nodes keep its hollow ring, so the game's tracking dot shows under them."] =
 	"이 애드온과 GatherMate2의 지도 핀에 표시되는 약초와 광석 이미지, 미니맵과 세계 지도에서도 마찬가지입니다. Gathering 또는 게임 아이템 아이콘을 사용하면 GatherMate2의 미니맵 핀은 반투명해지고 가까운 노드는 빈 고리를 유지하므로 게임의 추적 점이 아래에 보입니다."
 L["The journey could not start."] = "여정을 시작할 수 없습니다."
