@@ -537,4 +537,47 @@ do
 	assert(card.corner == "Here" and not card.onClick and not Has(specs, "header", "Best zones for you"))
 end
 
+-- A goal for an unlearned profession names that profession, while the unguided overview keeps the generic prompt.
+do
+	local gm, prevSkills, gmAvail = ns.GatherMate.Available, skills, true
+	local skinning = { kind = "Skinning", line = 393, label = "Skinning", source = "Skinning" }
+	ns.Kinds[4], ns.KindByName.Fishing, ns.KindByName.Skinning = skinning, ns.Kinds[3], skinning
+	ns.KIND_ATLAS.Skinning = "skinning"
+	ns.GatherMate.Available = function()
+		return gmAvail
+	end
+	local function HasText(specs, expected)
+		for _, spec in ipairs(specs) do
+			if spec.type == "text" and spec.text == expected then
+				return true
+			end
+		end
+		return false
+	end
+	skills = { [393] = { 100, 150 }, [356] = { 60, 75 } }
+	ns.Panel.SetView("overview", { kind = "Mining", target = 150 })
+	assert(HasText(ns.Panel.OverviewSpecs(Nothing), "Learn Mining to see zones for your skill."))
+	skills = {}
+	ns.Panel.SetView("overview")
+	assert(
+		HasText(
+			ns.Panel.OverviewSpecs(Nothing),
+			"Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."
+		)
+	)
+	gmAvail = false
+	for _, entry in ipairs({
+		{ "Mining", "Mining" },
+		{ "Herb Gathering", "Herbalism" },
+		{ "Skinning", "Skinning" },
+		{ "Fishing", "Fishing" },
+	}) do
+		ns.Panel.SetView("overview", { kind = entry[1], target = 75 })
+		assert(HasText(ns.Panel.OverviewSpecs(Nothing), ("Learn %s to see zones for your skill."):format(entry[2])))
+	end
+	ns.Panel.SetView("overview")
+	skills, ns.GatherMate.Available = prevSkills, gm
+	ns.Kinds[4], ns.KindByName.Fishing, ns.KindByName.Skinning, ns.KIND_ATLAS.Skinning = nil, nil, nil, nil
+end
+
 print("panel_spec ok")

@@ -67,6 +67,7 @@ L["Guidance is paused in combat or while dead."] = "戰鬥中或死亡時暫停�
 L["Herbalism"] = "草藥學"
 L["Here"] = "這裡"
 L["Install GatherMate2 for herbs, ore and fishing pools."] = "安裝 GatherMate2 以取得草藥、礦石和魚群。"
+L["Learn %s to see zones for your skill."] = "學習 %s 以查看適合你技能的區域。"
 L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."] =
 	"學習採礦、草藥學、剝皮或釣魚以查看適合你技能的區域。"
 L["Level %d"] = "等級 %d"

@@ -444,6 +444,18 @@ local function FishingZones(out, rank, refresh, query)
 	end
 end
 
+-- What the overview says when the player lacks the profession it would plan zones for.
+---@param label string?
+---@return table
+local function LearnPrompt(label)
+	return {
+		type = "text",
+		text = label and L["Learn %s to see zones for your skill."]:format(label)
+			or L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."],
+		ends = true,
+	}
+end
+
 ---@param refresh fun()
 ---@return table[]
 function Panel.OverviewSpecs(refresh)
@@ -488,6 +500,9 @@ function Panel.OverviewSpecs(refresh)
 		return out
 	end
 	if not canTour and not fishing then
+		if label and not goal then
+			out[#out + 1] = LearnPrompt(label)
+		end
 		return out
 	end
 	local last, listRows = ns.Char.last, ns.Planner.ListRows()
@@ -506,11 +521,7 @@ function Panel.OverviewSpecs(refresh)
 	if fishing then
 		FishingZones(out, fishing, refresh)
 	elseif not gathering then
-		out[#out + 1] = {
-			type = "text",
-			text = L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."],
-			ends = true,
-		}
+		out[#out + 1] = LearnPrompt(label)
 	end
 	if #listRows == 0 then
 		local card = ListCard(listRows, refresh)
