@@ -8,6 +8,16 @@ Added/Fixed lists.
 
 Each version's entry is also its release notes on GitHub and CurseForge.
 
+## [1.0.1] - 2027-01-02
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- Opening a skill goal for a gathering profession you have not learned asks you to learn that profession instead of listing all four.
+
 ## [1.0.0] - 2026-12-25
 
 <!-- discord-image: docs/screenshots/gathering-overview.png -->
