@@ -69,6 +69,7 @@ L["Herbalism"] = "Herboristerie"
 L["Here"] = "Ici"
 L["Install GatherMate2 for herbs, ore and fishing pools."] =
 	"Installez GatherMate2 pour les herbes, le minerai et les bancs de pêche."
+L["Learn %s to see zones for your skill."] = "Apprenez %s pour voir des zones pour votre compétence."
 L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."] =
 	"Apprenez Minage, Herboristerie, Dépeçage ou Pêche pour voir des zones pour votre compétence."
 L["Level %d"] = "Niveau %d"

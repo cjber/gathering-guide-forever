@@ -65,6 +65,7 @@ L["Guidance is paused in combat or while dead."] = "Guidance is paused in combat
 L["Herbalism"] = "Herbalism"
 L["Here"] = "Here"
 L["Install GatherMate2 for herbs, ore and fishing pools."] = "Install GatherMate2 for herbs, ore and fishing pools."
+L["Learn %s to see zones for your skill."] = "Learn %s to see zones for your skill."
 L["Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."] = "Learn Mining, Herbalism, Skinning or Fishing to see zones for your skill."
 L["Level %d"] = "Level %d"
 L["Loops finished: %d"] = "Loops finished: %d"
